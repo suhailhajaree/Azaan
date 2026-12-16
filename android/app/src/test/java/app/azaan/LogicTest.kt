@@ -44,6 +44,11 @@ class LogicTest {
         assertEquals(at(17, 5), WatchService.nextWindow(t, at(14, 0)))           // Asr 17:15 - 10
         assertEquals(at(3, 50).plusDays(1), WatchService.nextWindow(t, at(21, 0))) // tomorrow's Fajr
         assertTrue(WatchService.inWindow(null, at(14, 0)))
+        // Esha switched off: no window at 20:25, and after Asr the next window is tomorrow's Fajr
+        val noEsha = { k: String -> k != "esha" }
+        assertFalse(WatchService.inWindow(t, at(20, 25), noEsha))
+        assertEquals(at(3, 50).plusDays(1), WatchService.nextWindow(t, at(18, 0).plusMinutes(60), noEsha))
+        assertEquals("esha", WatchService.windowSalah(t, at(20, 25))!!.key)
     }
 
     @Test fun findsLiveMountAndPrefersMp3() {

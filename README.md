@@ -10,6 +10,10 @@
 - Plays on the phone, or your car / Bluetooth speaker; play/stop controls appear on the lock screen, in the car
   and on a paired watch.
 - Restarts by itself after the phone reboots.
+- Main screen: pick the masjid, see what's happening now, and today's times. Tap the bell next to a salaah to
+  turn its adhaan on or off.
+- Settings (gear icon): when to play, an on/off switch and volume for each salaah, where it plays, mute, and
+  background running.
 
 Install: open the link on the phone, tap Download, open the file and allow "Install unknown apps" for Chrome
 when asked. Then open Azaan, allow notifications, and tap **Allow background running**. On Samsung also add Azaan

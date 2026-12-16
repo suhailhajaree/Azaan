@@ -58,13 +58,14 @@ class WatchService : Service() {
         }
 
         /** Window around each adhaan in which the masjid is watched (Adhaan only mode). */
-        fun inWindow(t: DayTimes?, at: ZonedDateTime): Boolean {
-            t ?: return true // no times yet: better to hear the adhaan than miss it
-            return t.adhaans().any { (_, a) -> !at.isBefore(a.minusMinutes(PRE_MIN)) && !at.isAfter(a.plusMinutes(POST_MIN)) }
-        }
+        fun windowSalah(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Salah? =
+            t?.adhaans(only)?.firstOrNull { (_, a) -> !at.isBefore(a.minusMinutes(PRE_MIN)) && !at.isAfter(a.plusMinutes(POST_MIN)) }?.first
 
-        fun nextWindow(t: DayTimes?, at: ZonedDateTime): ZonedDateTime? =
-            t?.adhaans()?.map { it.second.minusMinutes(PRE_MIN) }?.firstOrNull { it.isAfter(at) }
+        fun inWindow(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Boolean =
+            t == null || windowSalah(t, at, only) != null // no times yet: better to hear the adhaan than miss it
+
+        fun nextWindow(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): ZonedDateTime? =
+            t?.adhaans(only)?.map { it.second.minusMinutes(PRE_MIN) }?.firstOrNull { it.isAfter(at) }
     }
 
     private lateinit var prefs: Prefs
@@ -143,12 +144,12 @@ class WatchService : Service() {
         TimesRepo.refresh(this, m)
         val t = times()
         val at = now()
-        val active = prefs.mode == Mode.ALL || want || manual || inWindow(t, at)
+        val active = prefs.mode == Mode.ALL || want || manual || inWindow(t, at, prefs::enabled)
         if (!active) {
             releaseWake()
-            val next = nextWindow(t, at) ?: at.plusMinutes(15)
+            val next = nextWindow(t, at, prefs::enabled) ?: at.plusMinutes(15)
             scheduleAlarm(next.plusSeconds(1))
-            val n = t?.next(at)
+            val n = t?.adhaans(prefs::enabled)?.firstOrNull { it.second.isAfter(at) }
             post(EngineState(Phase.RESTING, "Waiting for ${n?.first?.name ?: "adhaan"}",
                 "Listening for ${m.short} from ${next.format(HM)}"))
             main.postDelayed(tickR, Duration.between(at, next).toMillis().coerceIn(1000, 15 * 60_000L))
@@ -187,7 +188,7 @@ class WatchService : Service() {
         if (want) { watchdog(); limit(); return }
         when {
             skipStart == l.start -> post(EngineState(Phase.LIVE, "Live now", "Stopped for this broadcast. Tap Play now to listen."))
-            manual || prefs.mode == Mode.ALL || inWindow(times(), now()) -> startAudio(false)
+            manual || prefs.mode == Mode.ALL || inWindow(times(), now(), prefs::enabled) -> startAudio(false)
             else -> post(EngineState(Phase.LIVE, "Live now", "${m.short} is live, but it isn't adhaan time"))
         }
     }
@@ -302,7 +303,9 @@ class WatchService : Service() {
         try {
             val am = getSystemService(AudioManager::class.java)
             val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            am.setStreamVolume(AudioManager.STREAM_MUSIC, (max * prefs.volumePct / 100.0).roundToInt().coerceIn(0, max), 0)
+            val s = windowSalah(times(), now())
+            val pct = if (s != null) prefs.vol(s.key) else prefs.volumePct
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, (max * pct / 100.0).roundToInt().coerceIn(0, max), 0)
         } catch (_: Exception) { } // e.g. Do Not Disturb
     }
 

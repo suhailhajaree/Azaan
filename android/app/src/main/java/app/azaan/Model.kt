@@ -17,9 +17,13 @@ object Masjids {
 enum class Mode { ADHAAN, ALL, OFF }
 enum class Output { AUTO, PHONE, BLUETOOTH }
 
+val SALAH_KEYS = listOf("fajr", "dhuhr", "asr", "maghrib", "esha")
+
 data class Settings(
     val masjid: String, val mode: Mode, val maxMin: Int, val output: Output,
     val setVolume: Boolean, val volumePct: Int, val muted: Boolean,
+    val enabled: Map<String, Boolean> = SALAH_KEYS.associateWith { true },
+    val vols: Map<String, Int> = SALAH_KEYS.associateWith { 80 },
 )
 
 class Prefs(ctx: Context) {
@@ -51,7 +55,13 @@ class Prefs(ctx: Context) {
     fun saveBoard(id: String, raw: String) =
         p.edit().putString("board_$id", raw).putLong("boardAt_$id", System.currentTimeMillis()).apply()
 
-    fun settings() = Settings(masjid, mode, maxMin, output, setVolume, volumePct, muted)
+    fun enabled(key: String) = p.getBoolean("on_$key", true)
+    fun setEnabled(key: String, on: Boolean) = p.edit().putBoolean("on_$key", on).apply()
+    fun vol(key: String) = p.getInt("vol_$key", 80)
+    fun setVol(key: String, pct: Int) = p.edit().putInt("vol_$key", pct).apply()
+
+    fun settings() = Settings(masjid, mode, maxMin, output, setVolume, volumePct, muted,
+        SALAH_KEYS.associateWith { enabled(it) }, SALAH_KEYS.associateWith { vol(it) })
 }
 
 enum class Phase { OFF, RESTING, WAITING, LIVE, CONNECTING, PLAYING, RECONNECTING, OFFLINE }

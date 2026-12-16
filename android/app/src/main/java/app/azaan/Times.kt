@@ -21,7 +21,7 @@ val ZONE: ZoneId = ZoneId.of("Africa/Johannesburg")
 fun now(): ZonedDateTime = ZonedDateTime.now(ZONE)
 val HM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-data class Salah(val name: String, val adhaan: LocalTime?, val jamaat: LocalTime?, val playable: Boolean)
+data class Salah(val key: String, val name: String, val adhaan: LocalTime?, val jamaat: LocalTime?, val playable: Boolean)
 
 data class DayTimes(
     val date: LocalDate,
@@ -31,9 +31,9 @@ data class DayTimes(
     val hijriAdjust: Long,
 ) {
     /** Adhaan instants (today and tomorrow) for the five salaah. */
-    fun adhaans(): List<Pair<Salah, ZonedDateTime>> =
+    fun adhaans(only: (String) -> Boolean = { true }): List<Pair<Salah, ZonedDateTime>> =
         listOf(0L, 1L).flatMap { d ->
-            rows.filter { it.playable && it.adhaan != null }
+            rows.filter { it.playable && it.adhaan != null && only(it.key) }
                 .map { it to ZonedDateTime.of(date.plusDays(d), it.adhaan, ZONE) }
         }
 
@@ -81,17 +81,17 @@ data class DayTimes(
             val sundayZuhr = date.dayOfWeek == DayOfWeek.SUNDAY ||
                 (date.dayOfWeek == DayOfWeek.SATURDAY && "weekend" in weekendText)
             val dhuhr = when {
-                friday -> Salah("Jumu'ah", t("jumuahTime1") ?: t("dhuhrAthan"), t("jumuahTime2") ?: jamaat("dhuhr", "Dhuhr"), true)
-                sundayZuhr && t("zuhrSundays") != null -> Salah("Dhuhr", t("dhuhrAthan"), t("zuhrSundays"), true)
-                else -> Salah("Dhuhr", t("dhuhrAthan"), jamaat("dhuhr", "Dhuhr"), true)
+                friday -> Salah("dhuhr", "Jumu'ah", t("jumuahTime1") ?: t("dhuhrAthan"), t("jumuahTime2") ?: jamaat("dhuhr", "Dhuhr"), true)
+                sundayZuhr && t("zuhrSundays") != null -> Salah("dhuhr", "Dhuhr", t("dhuhrAthan"), t("zuhrSundays"), true)
+                else -> Salah("dhuhr", "Dhuhr", t("dhuhrAthan"), jamaat("dhuhr", "Dhuhr"), true)
             }
             val rows = listOf(
-                Salah("Fajr", t("fajrAthan") ?: t("fajrStarts"), jamaat("fajr", "Fajr"), true),
-                Salah("Sunrise", t("sunrise"), null, false),
+                Salah("fajr", "Fajr", t("fajrAthan") ?: t("fajrStarts"), jamaat("fajr", "Fajr"), true),
+                Salah("sunrise", "Sunrise", t("sunrise"), null, false),
                 dhuhr,
-                Salah("Asr", t("asrAthan"), jamaat("asr", "Asr"), true),
-                Salah("Maghrib", t("maghribAthan") ?: t("sunset"), jamaat("maghrib", "Maghrib"), true),
-                Salah("Esha", t("eshaAthan") ?: t("eshaStarts"), jamaat("esha", "Esha"), true),
+                Salah("asr", "Asr", t("asrAthan"), jamaat("asr", "Asr"), true),
+                Salah("maghrib", "Maghrib", t("maghribAthan") ?: t("sunset"), jamaat("maghrib", "Maghrib"), true),
+                Salah("esha", "Esha", t("eshaAthan") ?: t("eshaStarts"), jamaat("esha", "Esha"), true),
             )
             return DayTimes(date, rows, d.optString("last_updated", ""), notes,
                 d.optString("islamicDateAdjust", "0").trim().toLongOrNull() ?: 0L)
