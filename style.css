@@ -1,0 +1,20 @@
+*{box-sizing:border-box}
+html,body{margin:0;background:#0b0f14;color:#e8edf2;font-family:system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:4vmin;display:flex;flex-direction:column;gap:3vmin;min-height:100vh}
+button{font:inherit;color:inherit;background:#18212b;border:2px solid #2a3846;border-radius:14px;padding:.6em 1em;cursor:pointer}
+button[aria-checked=true],button[aria-pressed=true]{background:#1f6f4a;border-color:#38b27a}
+#masjids,.row{display:flex;gap:2vmin;align-items:center;flex-wrap:wrap}
+.masjid{flex:1;font-size:clamp(28px,7vmin,64px);font-weight:700;padding:.5em}
+#statusBox{text-align:center;padding:4vmin;border-radius:20px;background:#121921}
+#status{font-size:clamp(48px,14vmin,150px);font-weight:800;line-height:1.05}
+#detail{font-size:clamp(18px,4vmin,34px);opacity:.75;margin-top:1vmin}
+.s-waiting #status{color:#9fb0c0}.s-live #status{color:#ffd166}
+.s-playing #status{color:#4ade80}.s-reconnecting #status{color:#fb923c}
+.s-offline #status{color:#f87171}
+.big{font-size:clamp(28px,8vmin,72px);font-weight:800;padding:.6em;background:#1f6f4a;border-color:#38b27a}
+#controls{display:flex;flex-direction:column;gap:2vmin;font-size:clamp(18px,3.6vmin,30px)}
+#controls .row button{flex:1}
+.vol input{flex:1;height:40px}
+.small{font-size:clamp(15px,2.8vmin,22px);opacity:.8}
+select{font:inherit;color:inherit;background:#18212b;border:2px solid #2a3846;border-radius:10px;padding:.2em .5em}
+input[type=checkbox]{width:1.3em;height:1.3em}
