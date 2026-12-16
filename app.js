@@ -145,8 +145,9 @@ function decide(live) {
   const wasLive = st.live;
   st.live = live;
   if (!live) {
+    const manual = st.manual && !wasLive; // "Play now" before the broadcast: keep waiting for it
     if (st.want) stopAudio();
-    st.skipThis = false; st.manual = false;
+    st.skipThis = false; st.manual = manual;
     show('waiting', 'Waiting', m.name + ' is not broadcasting');
     return;
   }

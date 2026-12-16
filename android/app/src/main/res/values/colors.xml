@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0A1411</color>
+    <color name="surface">#111F1A</color>
+    <color name="surface2">#182A24</color>
+    <color name="stroke">#223931</color>
+    <color name="ink">#F1F4F2</color>
+    <color name="muted">#93A89F</color>
+    <color name="faint">#5F766C</color>
+    <color name="gold">#E0B64F</color>
+    <color name="goldInk">#1B1606</color>
+    <color name="goldSoft">#2A2615</color>
+    <color name="live">#43D696</color>
+    <color name="warn">#F0A14A</color>
+    <color name="danger">#EE6A62</color>
+</resources>

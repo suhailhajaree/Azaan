@@ -1,0 +1,60 @@
+package app.azaan
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZonedDateTime
+
+class LogicTest {
+    private fun res(n: String) = javaClass.classLoader!!.getResource(n)!!.readText()
+    private val wed = LocalDate.of(2026, 12, 16)
+
+    @Test fun parsesNoorBoard() {
+        val t = DayTimes.parse(res("noor.json"), wed)
+        assertEquals(listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Esha"), t.rows.map { it.name })
+        assertEquals(LocalTime.of(20, 30), t.rows.last().adhaan)
+        assertEquals(LocalTime.of(20, 45), t.rows.last().jamaat)
+    }
+
+    @Test fun fridayIsJumuah() {
+        val t = DayTimes.parse(res("noor.json"), LocalDate.of(2026, 12, 18))
+        assertEquals("Jumu'ah", t.rows[2].name)
+        assertEquals(LocalTime.of(12, 10), t.rows[2].adhaan)
+    }
+
+    @Test fun upcomingChangeIsAnnouncedThenApplied() {
+        val before = DayTimes.parse(res("jamia.json"), wed)
+        assertEquals(LocalTime.of(20, 40), before.rows.last().jamaat)
+        assertTrue(before.notes.any { "20:45" in it })
+        val after = DayTimes.parse(res("jamia.json"), LocalDate.of(2026, 12, 18))
+        assertEquals(LocalTime.of(20, 45), after.rows.last().jamaat)
+    }
+
+    @Test fun windows() {
+        val t = DayTimes.parse(res("noor.json"), wed)
+        fun at(h: Int, m: Int) = ZonedDateTime.of(wed, LocalTime.of(h, m), ZONE)
+        assertTrue(WatchService.inWindow(t, at(20, 25)))   // Esha 20:30 - 5
+        assertTrue(WatchService.inWindow(t, at(20, 50)))
+        assertFalse(WatchService.inWindow(t, at(21, 0)))
+        assertFalse(WatchService.inWindow(t, at(14, 0)))
+        assertEquals(at(17, 5), WatchService.nextWindow(t, at(14, 0)))           // Asr 17:15 - 10
+        assertEquals(at(3, 50).plusDays(1), WatchService.nextWindow(t, at(21, 0))) // tomorrow's Fajr
+        assertTrue(WatchService.inWindow(null, at(14, 0)))
+    }
+
+    @Test fun findsLiveMountAndPrefersMp3() {
+        val json = """{"icestats":{"source":[
+            {"listenurl":"http://livemasjid.com:8000/other","server_type":"audio/mpeg","stream_start":"x"},
+            {"listenurl":"http://livemasjid.com:8000/noorstanger","server_type":"application/ogg","stream_start":"a"},
+            {"listenurl":"http://livemasjid.com:8000/noorstanger.mp3","server_type":"audio/mpeg","stream_start":"a"}]}}"""
+        val l = LiveStatus.find(json, "noorstanger")!!
+        assertEquals("https://relay.livemasjid.com:8443/noorstanger.mp3", l.url)
+        assertNull(LiveStatus.find(json, "stangermasjid"))
+        assertNull(LiveStatus.find("""{"icestats":{}}""", "noorstanger"))
+        assertEquals("a", LiveStatus.find("""{"icestats":{"source":{"listenurl":"http://x:8000/noorstanger","server_type":"audio/ogg","stream_start":"a"}}}""", "noorstanger")!!.start)
+    }
+}

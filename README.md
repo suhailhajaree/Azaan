@@ -1,5 +1,27 @@
 # Azaan Auto-Player
 
+## Android app (recommended)
+
+**Download: [Azaan.apk](https://github.com/suhailhajaree/Azaan/raw/main/Azaan.apk)** (Android 8 or newer)
+
+- Waits in the background all the time and plays Musjid-un-Noor or Stanger Jamia Masjid live from Livemasjid
+  the moment they broadcast: around each adhaan only (default), or everything.
+- Shows each masjid's real adhaan and jamaat times from MasjidBoard Live, with the next salaah and a countdown.
+- Plays on the phone, or your car / Bluetooth speaker; play/stop controls appear on the lock screen, in the car
+  and on a paired watch.
+- Restarts by itself after the phone reboots.
+
+Install: open the link on the phone, tap Download, open the file and allow "Install unknown apps" for Chrome
+when asked. Then open Azaan, allow notifications, and tap **Allow background running**. On Samsung also add Azaan
+to Settings → Battery → Background usage limits → **Never sleeping apps**.
+
+Source: `android/` (Kotlin, no framework). Build: `cd android && ./gradlew assembleRelease`.
+
+## Web version
+
+The original installable web app is still in this folder (index.html etc.). It only works while it is open on
+screen; use the Android app for always-on listening.
+
 A small installable web app (PWA) that watches a masjid's Livemasjid broadcast and plays it
 automatically: just the adhaan (default) or everything the masjid streams.
 
