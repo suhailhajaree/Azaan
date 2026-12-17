@@ -35,7 +35,17 @@
                 android:textColor="@color/gold"
                 android:textSize="17sp"
                 android:fontFamily="sans-serif-medium" />
-</LinearLayout>
+            <TextView
+                android:id="@+id/conn"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:background="@drawable/bg_chip"
+                android:gravity="center_vertical"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
 
         <!-- Which masjid -->
         <TextView
@@ -55,13 +65,29 @@
             android:textColor="@color/muted"
             android:textSize="14sp" />
         <LinearLayout android:id="@+id/segMasjid" style="@style/Seg" />
+        <TextView
+            android:id="@+id/addMasjid"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_gravity="end"
+            android:background="@drawable/bg_rowclick"
+            android:drawableStart="@drawable/ic_add"
+            android:drawablePadding="6dp"
+            android:drawableTint="@color/gold"
+            android:gravity="center_vertical"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp"
+            android:text="Add or change masjid"
+            android:textColor="@color/gold"
+            android:textSize="14sp"
+            android:fontFamily="sans-serif-medium" />
 
         <!-- 1. What is happening now -->
         <LinearLayout
             android:id="@+id/hero"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="4dp"
             android:background="@drawable/bg_hero"
             android:orientation="vertical"
             android:padding="22dp">
@@ -152,9 +178,9 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Warning only when Android may stop the app -->
+        <!-- Shown until Android allows everything the adhaan needs -->
         <LinearLayout
-            android:id="@+id/batteryCard"
+            android:id="@+id/setupCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
@@ -164,14 +190,14 @@
             android:padding="16dp"
             android:visibility="gone">
             <TextView
+                android:id="@+id/setupText"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Battery saver may stop Azaan, so the adhaan won't play."
                 android:textColor="@color/warn"
                 android:textSize="14sp" />
             <TextView
-                android:id="@+id/batteryBtn"
+                android:id="@+id/setupBtn"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:layout_marginStart="12dp"
@@ -179,7 +205,40 @@
                 android:gravity="center"
                 android:paddingLeft="18dp"
                 android:paddingRight="18dp"
-                android:text="Fix"
+                android:text="Finish"
+                android:textColor="@color/goldInk"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+
+        <!-- New version on GitHub -->
+        <LinearLayout
+            android:id="@+id/updateCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/updateText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/ink"
+                android:textSize="14sp" />
+            <TextView
+                android:id="@+id/updateBtn"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_pill"
+                android:gravity="center"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:text="Download"
                 android:textColor="@color/goldInk"
                 android:textSize="15sp"
                 android:fontFamily="sans-serif-medium" />

@@ -15,24 +15,33 @@ class ScreenshotTest {
 
     private val day = LocalDate.of(2026, 12, 16)
     private fun times(id: String) = DayTimes.parse(javaClass.classLoader!!.getResource("$id.json")!!.readText(), day)
-    private val base = Settings("noor", Mode.ADHAAN, 10, Output.AUTO, true, 80, false,
+    private val base = Settings("noorstanger", Mode.ADHAAN, 10, Output.AUTO, true, 80, false,
         SALAH_KEYS.associateWith { it != "fajr" }, SALAH_KEYS.associateWith { if (it == "fajr") 40 else 80 })
     private val dashCb = object : MainUi.Callbacks {
         override fun onMasjid(id: String) {}; override fun onAction() {}; override fun onSettings() {}
-        override fun onSalah(key: String, on: Boolean) {}; override fun onBattery() {}
+        override fun onSalah(key: String, on: Boolean) {}
+        override fun onSetup() {}; override fun onAddMasjid() {}; override fun onUpdate() {}
     }
     private val setCb = object : SettingsUi.Callbacks {
         override fun onMode(m: Mode) {}; override fun onMaxMin(v: Int) {}; override fun onOutput(o: Output) {}
         override fun onSetVolume(on: Boolean) {}; override fun onVolume(pct: Int) {}; override fun onMute(on: Boolean) {}
         override fun onSalah(key: String, on: Boolean) {}; override fun onSalahVol(key: String, pct: Int) {}
-        override fun onBackup(on: Boolean) {}; override fun onMissedAlert(on: Boolean) {}; override fun onBattery() {}
+        override fun onBackup(on: Boolean) {}; override fun onMissedAlert(on: Boolean) {}
+        override fun onStep(key: String) {}; override fun onSamsungDone() {}
+        override fun onAddFav() {}; override fun onRemoveFav(mount: String) {}; override fun onTimesLink(m: Masjid) {}
     }
 
-    private fun app(tab: Int, st: EngineState, s: Settings, battery: Boolean, scroll: Int = 0) {
+    private val steps = listOf(
+        Setup.Step("notif", "Notifications", "Shows that Azaan is waiting or playing, with a Stop button.", true, "Allow"),
+        Setup.Step("battery", "Run in the background", "Choose Allow so Android doesn't stop Azaan to save battery.", false, "Allow"),
+        Setup.Step("samsung", "Samsung: never sleeping",
+            "Opens Battery. Tap Background usage limits → Never sleeping apps → + and pick Azaan. Then come back and tap Done.", false, "Open"))
+
+    private fun app(tab: Int, st: EngineState, s: Settings, setupLeft: Int, scroll: Int = 0) {
         val app = paparazzi.inflate<View>(R.layout.activity_main)
-        MainUi(app.findViewById(R.id.root), dashCb).bind(s, st, times(if (s.masjid == "noor") "noor" else "jamia"),
-            ZonedDateTime.of(day, LocalTime.of(19, 18), ZONE), battery)
-        SettingsUi(app.findViewById(R.id.sroot), setCb).bind(s, false)
+        MainUi(app.findViewById(R.id.root), dashCb).bind(s, st, times(if (s.masjid == "noorstanger") "noor" else "jamia"),
+            ZonedDateTime.of(day, LocalTime.of(19, 18), ZONE), MainUi.Extras(setupLeft, Net.Status(true, "Wi-Fi", 2), if (setupLeft == 0) "1.4" else null))
+        SettingsUi(app.findViewById(R.id.sroot), setCb).bind(s, steps)
         Tabs(app) {}.select(tab)
         if (scroll > 0) app.findViewById<View>(if (tab == 0) R.id.root else R.id.sroot).post {
             app.findViewById<View>(if (tab == 0) R.id.root else R.id.sroot).scrollTo(0, scroll)
@@ -41,16 +50,39 @@ class ScreenshotTest {
     }
 
     @Test fun dashboard() = app(0, EngineState(Phase.RESTING, "Waiting for Esha",
-        "Jaamia didn't broadcast Maghrib\nListening for Noor from 20:20"), base, true)
+        "Jaamia didn't broadcast Maghrib\nListening for Noor from 20:20"), base, 2)
 
     @Test fun dashboardBackup() = app(0, EngineState(Phase.PLAYING, "Playing live",
-        "Stanger Jamia Masjid · backup, Noor isn't live"), base.copy(mode = Mode.ALL), false)
+        "Stanger Jamia Masjid · backup, Noor isn't live"), base.copy(mode = Mode.ALL), 0)
 
-    @Test fun settingsTop() = app(1, EngineState.OFF, base, false)
+    @Test fun settingsTop() = app(1, EngineState.OFF, base, 2)
     @Test fun settingsAll() {
         val root = paparazzi.inflate<View>(R.layout.page_settings)
-        SettingsUi(root, setCb).bind(base, false)
+        SettingsUi(root, setCb).bind(base, steps)
         paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_5.copy(screenHeight = 5600))
         paparazzi.snapshot(root)
+    }
+
+    @Test fun welcome() {
+        val root = paparazzi.inflate<View>(R.layout.page_welcome)
+        root.visibility = View.VISIBLE
+        SetupList.render(root.findViewById(R.id.welcomeList), steps, {}, {})
+        paparazzi.snapshot(root)
+    }
+
+    @Test fun picker() {
+        val root = paparazzi.inflate<View>(R.layout.page_picker)
+        root.visibility = View.VISIBLE
+        Bus.liveMounts = setOf("noorstanger")
+        PickerUi(root, {}, {}).open(setOf("stangermasjid"))
+        root.findViewById<android.widget.EditText>(R.id.search).setText("stanger")
+        paparazzi.snapshot(root)
+    }
+
+    @Test fun dashboardFourMasjids() {
+        val favs = Masjids.defaults + Masjid("jmmmasjid", "Grey Street", "Juma Masjid Grey Street", "Durban") +
+            Masjid("westvillejamaat", "Westville", "Westville Jamaat", "Westville")
+        app(0, EngineState(Phase.WAITING, "Listening for Esha", "Grey Street isn't live yet"),
+            base.copy(masjid = "jmmmasjid", favs = favs), 0)
     }
 }

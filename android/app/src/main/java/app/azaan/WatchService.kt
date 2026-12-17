@@ -67,9 +67,13 @@ class WatchService : Service() {
             val key get() = "${start.toLocalDate()}-${salah.key}"
         }
 
+        /** With only calculated times, the masjid's adhaan can be well after the start time. */
+        const val CALC_POST_MIN = 45L
+
         fun windows(t: DayTimes, only: (String) -> Boolean = { true }): List<Win> = t.adhaans(only).map { (s, a) ->
             val j = s.jamaat?.let { ZonedDateTime.of(a.toLocalDate(), it, ZONE) }?.takeIf { !it.isBefore(a) }
-            Win(s, a.minusMinutes(PRE_MIN), maxOf(a.plusMinutes(POST_MIN), j?.plusMinutes(JAMAAT_AFTER) ?: a))
+            val post = if (t.calculated) CALC_POST_MIN else POST_MIN
+            Win(s, a.minusMinutes(PRE_MIN), maxOf(a.plusMinutes(post), j?.plusMinutes(JAMAAT_AFTER) ?: a))
         }
 
         fun currentWindow(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Win? =
@@ -127,9 +131,8 @@ class WatchService : Service() {
     private val tickR = Runnable { tick() }
     private val retryR = Runnable { retryPending = false; if (want && live != null) startAudio(retry % 2 == 0) }
 
-    private fun masjid() = Masjids.byId(prefs.masjid)
-    private fun backupMasjid() = if (prefs.backup) Masjids.other(prefs.masjid) else null
-    private fun playing() = Masjids.byMount(live?.mount) ?: masjid()
+    private fun masjid() = prefs.current()
+    private fun playing() = prefs.favs.firstOrNull { it.mount == live?.mount } ?: masjid()
     private fun filter(): (String) -> Boolean = if (prefs.mode == Mode.ADHAAN) prefs::enabled else { _ -> true }
     private fun times() = TimesRepo.today(this, masjid())
 
@@ -214,14 +217,19 @@ class WatchService : Service() {
     private fun onStatus(r: Result<String>) {
         val m = masjid()
         if (r.isFailure) {
-            if (!want) post(EngineState(Phase.OFFLINE, "No connection", "Can't reach Livemasjid. Retrying…"))
+            if (!want) post(EngineState(Phase.OFFLINE, "No connection",
+                if (Net.status(this).online) "Can't reach Livemasjid. Retrying…" else "Your phone is offline. Retrying…"))
             return
         }
         okPolls++
         val json = r.getOrThrow()
-        val b = backupMasjid()
+        Bus.liveMounts = runCatching { LiveStatus.liveMounts(json) }.getOrDefault(emptySet())
         val own = runCatching { LiveStatus.find(json, m.mount) }.getOrNull()
-        val bak = b?.let { runCatching { LiveStatus.find(json, it.mount) }.getOrNull() }
+        val backups = prefs.backups().map { it to runCatching { LiveStatus.find(json, it.mount) }.getOrNull() }
+        val cur0 = live
+        // Keep the backup that is already playing; otherwise the first saved masjid that is live.
+        val (b, bak) = backups.firstOrNull { it.first.mount == cur0?.mount && it.second != null }
+            ?: backups.firstOrNull { it.second != null } ?: (null to null)
         if (own != null) heardOwn = true
         if (skipKey != null && skipKey != own?.key && skipKey != bak?.key) skipKey = null // that broadcast ended
 

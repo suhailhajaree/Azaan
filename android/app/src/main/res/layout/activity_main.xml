@@ -12,9 +12,11 @@
         android:layout_weight="1">
         <include layout="@layout/page_dashboard" />
         <include layout="@layout/page_settings" />
+        <include layout="@layout/page_picker" />
+        <include layout="@layout/page_welcome" />
     </FrameLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/stroke" />
+    <View android:id="@+id/tabsLine" android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/stroke" />
 
     <LinearLayout
         android:id="@+id/tabs"

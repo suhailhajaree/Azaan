@@ -17,10 +17,16 @@
 - Listens until 10 minutes after jamaat, because some masjids (Noor) only broadcast the salaah, not the adhaan.
 - Settings tab: when to play, an on/off switch and volume for each salaah, where it plays, mute, and
   background running.
+- **Any masjid (1.3):** search every Livemasjid stream (masjids, Ulema and others) and keep up to 4. Masjids
+  with a MasjidBoard Live screen show its exact times (paste the board link in Settings); others get calculated
+  start times.
+- **Set up out of the box (1.3):** a welcome page asks for each permission Android needs to keep the adhaan
+  playing (notifications, background running, alarms, and on Samsung "Never sleeping"). The dashboard reminds
+  you until it's done.
+- Connection indicator, and a notice when a newer version is available here.
 
 Install: open the link on the phone, tap Download, open the file and allow "Install unknown apps" for Chrome
-when asked. Then open Azaan, allow notifications, and tap **Allow background running**. On Samsung also add Azaan
-to Settings → Battery → Background usage limits → **Never sleeping apps**.
+when asked. Open Azaan and follow the setup steps it shows.
 
 Source: `android/` (Kotlin, no framework). Build: `cd android && ./gradlew assembleRelease`.
 

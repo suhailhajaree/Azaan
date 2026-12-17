@@ -14,6 +14,15 @@ object LiveStatus {
     /** The whole status feed (all masjids at once); throws when it can't be reached. */
     fun fetch(): String = TimesRepo.get(STATUS, 8000)
 
+    /** Every mount that is broadcasting right now. */
+    fun liveMounts(json: String): Set<String> {
+        val ice = JSONObject(json).optJSONObject("icestats") ?: return emptySet()
+        val src = ice.opt("source") ?: return emptySet()
+        val list = if (src is JSONArray) (0 until src.length()).mapNotNull { src.optJSONObject(it) } else listOfNotNull(src as? JSONObject)
+        return list.filter { !it.isNull("stream_start") }
+            .map { it.optString("listenurl").substringAfterLast('/').substringBeforeLast('.') }.toSet()
+    }
+
     fun find(json: String, mount: String): Live? {
         val ice = JSONObject(json).optJSONObject("icestats") ?: return null
         val src = ice.opt("source") ?: return null

@@ -30,8 +30,26 @@
                 android:fontFamily="sans-serif-medium" />
         </LinearLayout>
 
+        <!-- My masjids -->
+        <TextView style="@style/Section" android:layout_marginTop="12dp" android:text="My masjids" />
+        <LinearLayout style="@style/Card" android:layout_marginTop="8dp" android:paddingTop="8dp" android:paddingBottom="12dp">
+            <LinearLayout android:id="@+id/favList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <TextView
+                android:id="@+id/addFav"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_seg"
+                android:gravity="center"
+                android:text="+  Add a masjid or Aalim"
+                android:textColor="@color/gold"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" />
+            <TextView style="@style/Help" android:text="Up to 4. Switch between them on the Dashboard. For exact times, add the masjid's MasjidBoard Live link; otherwise times are calculated for its area." />
+        </LinearLayout>
+
         <!-- When to play -->
-        <TextView style="@style/Section" android:layout_marginTop="12dp" android:text="When to play" />
+        <TextView style="@style/Section" android:text="When to play" />
         <LinearLayout style="@style/Card" android:layout_marginTop="8dp">
             <LinearLayout android:id="@+id/segMode" style="@style/Seg" />
             <TextView android:id="@+id/modeHelp" style="@style/Help" android:layout_marginTop="10dp" />
@@ -62,7 +80,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-                <TextView style="@style/RowText" android:text="Use the other masjid as backup" />
+                <TextView style="@style/RowText" android:text="Use my other masjids as backup" />
                 <Switch android:id="@+id/backup" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
             </LinearLayout>
             <TextView android:id="@+id/backupHelp" style="@style/Help" android:layout_marginTop="0dp" />
@@ -119,30 +137,9 @@
 
         <!-- Keep running -->
         <TextView style="@style/Section" android:text="Keep it running" />
-        <LinearLayout style="@style/Card" android:layout_marginTop="8dp">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-                <TextView android:id="@+id/bgStatus" style="@style/RowText" />
-                <TextView
-                    android:id="@+id/batteryBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="12dp"
-                    android:background="@drawable/bg_pill"
-                    android:gravity="center"
-                    android:paddingLeft="18dp"
-                    android:paddingRight="18dp"
-                    android:text="Allow"
-                    android:textColor="@color/goldInk"
-                    android:textSize="15sp"
-                    android:fontFamily="sans-serif-medium" />
-            </LinearLayout>
-            <TextView
-                style="@style/Help"
-                android:text="On Samsung, also open Settings → Battery → Background usage limits → Never sleeping apps, and add Azaan. Azaan starts again by itself after the phone restarts." />
+        <LinearLayout style="@style/Card" android:layout_marginTop="8dp" android:paddingTop="8dp">
+            <LinearLayout android:id="@+id/setupList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <TextView style="@style/Help" android:text="Azaan starts again by itself after the phone restarts or the power comes back." />
         </LinearLayout>
 
         <TextView
@@ -151,7 +148,7 @@
             android:layout_marginTop="26dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.2"
-            android:text="Azaan 1.2 · Salaah times from MasjidBoard Live\nLive audio from Livemasjid"
+            android:text="Azaan 1.3 · Salaah times from MasjidBoard Live\nLive audio from Livemasjid"
             android:textColor="@color/faint"
             android:textSize="12sp" />
     </LinearLayout>

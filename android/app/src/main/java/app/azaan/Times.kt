@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -29,6 +30,8 @@ data class DayTimes(
     val updated: String,
     val notes: List<String>,
     val hijriAdjust: Long,
+    /** True when times are calculated for the area, not the masjid's own board. */
+    val calculated: Boolean = false,
 ) {
     /** Adhaan instants (today and tomorrow) for the five salaah. */
     fun adhaans(only: (String) -> Boolean = { true }): List<Pair<Salah, ZonedDateTime>> =
@@ -54,6 +57,22 @@ data class DayTimes(
             val m = Regex("^\\s*(\\d{1,2}):(\\d{2})").find(s ?: return null) ?: return null
             val h = m.groupValues[1].toInt(); val mi = m.groupValues[2].toInt()
             return if (h in 0..23 && mi in 0..59) LocalTime.of(h, mi) else null
+        }
+
+        /** Parses an Aladhan timings response: calculated start times, no jamaat. */
+        fun parseAladhan(raw: String, date: LocalDate, place: String): DayTimes {
+            val tm = JSONObject(raw).getJSONObject("data").getJSONObject("timings")
+            fun t(k: String) = time(tm.optString(k, ""))
+            val friday = date.dayOfWeek == DayOfWeek.FRIDAY
+            val rows = listOf(
+                Salah("fajr", "Fajr", t("Fajr"), null, true),
+                Salah("sunrise", "Sunrise", t("Sunrise"), null, false),
+                Salah("dhuhr", if (friday) "Jumu'ah" else "Dhuhr", t("Dhuhr"), null, true),
+                Salah("asr", "Asr", t("Asr"), null, true),
+                Salah("maghrib", "Maghrib", t("Maghrib"), null, true),
+                Salah("esha", "Esha", t("Isha"), null, true),
+            )
+            return DayTimes(date, rows, "", listOf("Calculated times for $place (Hanafi Asr). The masjid's own times may differ."), 0L, true)
         }
 
         /** Parses a MasjidBoard Live board.php response for one day. */
@@ -99,30 +118,65 @@ data class DayTimes(
     }
 }
 
-/** Fetches and caches each masjid's board. Shared by the screen and the service. */
+/**
+ * Salaah times per saved masjid: its MasjidBoard Live board when known, otherwise calculated
+ * for its area by Aladhan. Cached, so the last times keep working without internet.
+ */
 object TimesRepo {
     private val io = Executors.newSingleThreadExecutor()
-    private const val REFRESH_MS = 6 * 3600_000L
-    @Volatile private var lastTry = HashMap<String, Long>()
+    private const val BOARD_REFRESH_MS = 6 * 3600_000L
+    private val lastTry = HashMap<String, Long>()
+    private val DMY = DateTimeFormatter.ofPattern("dd-MM-yyyy")
 
     fun today(ctx: Context, m: Masjid): DayTimes? {
-        val raw = Prefs(ctx).board(m.board) ?: return null
-        return runCatching { DayTimes.parse(raw, now().toLocalDate()) }.getOrNull()
+        val raw = Prefs(ctx).timesRaw(m.mount) ?: return null
+        val d = now().toLocalDate()
+        return runCatching {
+            if (m.board != null) DayTimes.parse(raw, d) else DayTimes.parseAladhan(raw, d, m.location.ifBlank { m.full })
+        }.getOrNull()
     }
 
     /** Refreshes in the background when stale (or [force]); notifies Bus listeners when done. */
     fun refresh(ctx: Context, m: Masjid, force: Boolean = false) {
         val prefs = Prefs(ctx)
-        val stale = System.currentTimeMillis() - prefs.boardAt(m.board) > REFRESH_MS
-        val recentTry = System.currentTimeMillis() - (lastTry[m.board] ?: 0) < 10 * 60_000L
+        val at = prefs.timesAt(m.mount)
+        val stale = if (m.board != null) System.currentTimeMillis() - at > BOARD_REFRESH_MS
+            else java.time.Instant.ofEpochMilli(at).atZone(ZONE).toLocalDate() != now().toLocalDate() // daily
+        val recentTry = System.currentTimeMillis() - (lastTry[m.mount] ?: 0) < 10 * 60_000L
         if (!force && (!stale || recentTry)) return
-        lastTry[m.board] = System.currentTimeMillis()
+        lastTry[m.mount] = System.currentTimeMillis()
         io.execute {
             runCatching {
-                val raw = get("https://masjidboardlive.com/boards/api/board.php?id=${m.board}")
-                if (JSONObject(raw).optBoolean("ok")) { prefs.saveBoard(m.board, raw); Bus.notifyAll() }
+                val raw = if (m.board != null) get("https://masjidboardlive.com/boards/api/board.php?id=${URLEncoder.encode(m.board, "UTF-8")}")
+                    else aladhan(m.location)
+                val ok = if (m.board != null) JSONObject(raw).optBoolean("ok") else JSONObject(raw).optInt("code") == 200
+                if (ok) { prefs.saveTimes(m.mount, raw); Bus.notifyAll() }
             }
         }
+    }
+
+    /** Calculated times for a town. The city lookup is tried first: the address lookup depends on a geocoder that is sometimes down. */
+    private fun aladhan(town: String): String {
+        val day = now().format(DMY)
+        val q = "&method=3&school=1"
+        val enc = { v: String -> URLEncoder.encode(v, "UTF-8") }
+        val urls = listOfNotNull(
+            town.takeIf { it.isNotBlank() }?.let { "https://api.aladhan.com/v1/timingsByCity/$day?city=${enc(it)}&country=${enc("South Africa")}$q" },
+            "https://api.aladhan.com/v1/timingsByAddress/$day?address=${enc(listOf(town, "South Africa").filter { it.isNotBlank() }.joinToString(", "))}$q")
+        var last: String? = null
+        for (u in urls) {
+            val raw = runCatching { get(u) }.getOrNull() ?: continue
+            last = raw
+            if (runCatching { JSONObject(raw).optInt("code") == 200 }.getOrDefault(false)) return raw
+        }
+        return last ?: error("no times")
+    }
+
+    /** Pulls the board id out of a MasjidBoard Live link like .../boards/?kwadukuza-noor */
+    fun boardFromLink(link: String): String? {
+        val q = link.trim().substringAfter('?', "").substringBefore('#').substringBefore('&')
+        val id = q.removePrefix("id=")
+        return id.takeIf { Regex("^[a-z0-9-]{3,60}$").matches(it) }
     }
 
     fun get(url: String, timeoutMs: Int = 10_000): String {
@@ -130,7 +184,7 @@ object TimesRepo {
         try {
             c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
             c.useCaches = false
-            c.setRequestProperty("User-Agent", "AzaanApp/1.0 (personal listening)")
+            c.setRequestProperty("User-Agent", "AzaanApp/1.3 (personal listening)")
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
             return c.inputStream.bufferedReader().use { it.readText() }
         } finally { c.disconnect() }

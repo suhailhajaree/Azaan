@@ -15,29 +15,53 @@ import java.util.Locale
 class MainUi(private val root: View, private val cb: Callbacks) {
 
     interface Callbacks {
-        fun onMasjid(id: String); fun onAction(); fun onSettings(); fun onSalah(key: String, on: Boolean); fun onBattery()
+        fun onMasjid(id: String); fun onAction(); fun onSettings(); fun onSalah(key: String, on: Boolean)
+        fun onSetup(); fun onAddMasjid(); fun onUpdate()
     }
+
+    /** What the dashboard shows besides the engine state. */
+    data class Extras(val setupLeft: Int = 0, val net: Net.Status = Net.Status(true, "Wi-Fi", 3), val update: String? = null)
 
     private val ctx = root.context
     private val dp = ctx.resources.displayMetrics.density
     private fun c(id: Int) = ctx.getColor(id)
     private fun <T : View> v(id: Int): T = root.findViewById(id)
-    private val segMasjid = Seg(v(R.id.segMasjid), Masjids.all.map { it.id to it.short }, 17f) { cb.onMasjid(it) }
-    private var settings: Settings? = null
+    private var segMasjid: Seg? = null
+    private var segFor: List<String> = emptyList()
 
     init {
         v<View>(R.id.action).setOnClickListener { cb.onAction() }
         v<View>(R.id.summary).setOnClickListener { cb.onSettings() }
-        v<View>(R.id.batteryBtn).setOnClickListener { cb.onBattery() }
+        v<View>(R.id.setupBtn).setOnClickListener { cb.onSetup() }
+        v<View>(R.id.addMasjid).setOnClickListener { cb.onAddMasjid() }
+        v<View>(R.id.updateBtn).setOnClickListener { cb.onUpdate() }
     }
 
-    fun bind(s: Settings, st: EngineState, times: DayTimes?, at: ZonedDateTime, batteryWarning: Boolean) {
-        settings = s
-        val m = Masjids.byId(s.masjid)
-        segMasjid.select(s.masjid)
+    fun bind(s: Settings, st: EngineState, times: DayTimes?, at: ZonedDateTime, x: Extras = Extras()) {
+        val m = s.current
+        // Saved masjids as a quick switch (rebuilt only when the list changes)
+        val box: LinearLayout = v(R.id.segMasjid)
+        val keys = s.favs.map { it.mount + "|" + it.short }
+        if (keys != segFor) {
+            box.removeAllViews(); segFor = keys
+            segMasjid = Seg(box, s.favs.map { it.mount to it.short }, if (s.favs.size > 2) 14f else 17f) { cb.onMasjid(it) }
+        }
+        box.visibility = if (s.favs.size > 1) View.VISIBLE else View.GONE
+        segMasjid?.select(m.mount)
         v<TextView>(R.id.masjidName).text = m.full
-        val date = at.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH))
-        v<TextView>(R.id.date).text = listOfNotNull("KwaDukuza", date, times?.hijri()).joinToString(" · ")
+        val date = at.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH))
+        v<TextView>(R.id.date).text = listOfNotNull(m.location.ifBlank { null }, date, times?.hijri()).joinToString(" · ")
+
+        // Connection
+        v<TextView>(R.id.conn).apply {
+            val q = when (x.net.bars) { 3 -> "strong"; 2 -> "good"; else -> "weak" }
+            text = when {
+                !x.net.online -> "● Offline"
+                x.net.label == "Wi-Fi" -> "● Wi-Fi · $q"
+                else -> "● " + x.net.label
+            }
+            setTextColor(c(when { !x.net.online -> R.color.danger; x.net.bars <= 1 -> R.color.warn; else -> R.color.live }))
+        }
 
         // Now
         val (label, color) = when (st.phase) {
@@ -72,7 +96,10 @@ class MainUi(private val root: View, private val cb: Callbacks) {
         v<TextView>(R.id.actionText).apply { text = if (busy) "Stop" else "Listen now"; setTextColor(ink) }
         v<ImageView>(R.id.actionIcon).apply { setImageResource(if (busy) R.drawable.ic_stop else R.drawable.ic_play); imageTintList = ColorStateList.valueOf(ink) }
         v<TextView>(R.id.summaryText).text = Copy.summary(s)
-        v<View>(R.id.batteryCard).visibility = if (batteryWarning) View.VISIBLE else View.GONE
+        v<View>(R.id.setupCard).visibility = if (x.setupLeft > 0 && s.mode != Mode.OFF) View.VISIBLE else View.GONE
+        v<TextView>(R.id.setupText).text = "Finish setup so the adhaan always plays · " + x.setupLeft + (if (x.setupLeft == 1) " step left" else " steps left")
+        v<View>(R.id.updateCard).visibility = if (x.update != null) View.VISIBLE else View.GONE
+        v<TextView>(R.id.updateText).text = "Azaan " + x.update + " is ready to install"
 
         // Times
         val list: LinearLayout = v(R.id.timesList)
@@ -86,7 +113,7 @@ class MainUi(private val root: View, private val cb: Callbacks) {
             Mode.ALL -> "Everything is on, so all broadcasts play. The bells apply in \"Adhaan only\"."
             Mode.OFF -> "Auto-play is off. Turn it on in Settings."
         }
-        if (times == null) notes += "Loading this masjid's times…"
+        if (times == null) notes += if (m.board == null) "Loading prayer times…" else "Loading this masjid's times…"
         times?.notes?.let { notes += it }
         v<TextView>(R.id.timesNote).text = notes.joinToString("\n")
     }

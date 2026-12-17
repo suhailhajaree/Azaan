@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/welcome"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="22dp"
+        android:paddingRight="22dp"
+        android:paddingTop="40dp"
+        android:paddingBottom="32dp">
+
+        <ImageView
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_mark_gold" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Assalamu alaikum"
+            android:textColor="@color/ink"
+            android:textSize="30sp"
+            android:fontFamily="sans-serif-medium" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingMultiplier="1.2"
+            android:text="Azaan plays your masjid live the moment it broadcasts. For that to work even when your phone is locked, Android needs to allow a few things. It only takes a minute."
+            android:textColor="@color/muted"
+            android:textSize="16sp" />
+
+        <LinearLayout
+            style="@style/Card"
+            android:layout_marginTop="24dp"
+            android:paddingTop="8dp">
+            <LinearLayout android:id="@+id/welcomeList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/welcomeStart"
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/bg_pill"
+            android:gravity="center"
+            android:text="Start"
+            android:textColor="@color/goldInk"
+            android:textSize="17sp"
+            android:fontFamily="sans-serif-medium" />
+        <TextView
+            android:id="@+id/welcomeNote"
+            style="@style/Help"
+            android:gravity="center"
+            android:text="You can finish these later in Settings → Keep it running." />
+    </LinearLayout>
+</ScrollView>

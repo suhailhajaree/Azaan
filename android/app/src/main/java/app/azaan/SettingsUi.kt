@@ -15,7 +15,9 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         fun onMode(m: Mode); fun onMaxMin(v: Int); fun onOutput(o: Output)
         fun onSetVolume(on: Boolean); fun onVolume(pct: Int); fun onMute(on: Boolean)
         fun onSalah(key: String, on: Boolean); fun onSalahVol(key: String, pct: Int)
-        fun onBackup(on: Boolean); fun onMissedAlert(on: Boolean); fun onBattery()
+        fun onBackup(on: Boolean); fun onMissedAlert(on: Boolean)
+        fun onStep(key: String); fun onSamsungDone()
+        fun onAddFav(); fun onRemoveFav(mount: String); fun onTimesLink(m: Masjid)
     }
 
     private val ctx = root.context
@@ -38,7 +40,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
     init {
         v<Switch>(R.id.backup).setOnCheckedChangeListener { _, on -> if (!binding) cb.onBackup(on) }
         v<Switch>(R.id.missed).setOnCheckedChangeListener { _, on -> if (!binding) cb.onMissedAlert(on) }
-        v<View>(R.id.batteryBtn).setOnClickListener { cb.onBattery() }
+        v<View>(R.id.addFav).setOnClickListener { cb.onAddFav() }
         volSwitch.setOnCheckedChangeListener { _, on -> if (!binding) cb.onSetVolume(on) }
         mute.setOnCheckedChangeListener { _, on -> if (!binding) cb.onMute(on) }
         volume.setOnSeekBarChangeListener(seek { p, user -> v<TextView>(R.id.volValue).text = "$p%"; if (user) cb.onVolume(p) })
@@ -92,12 +94,13 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         return box
     }
 
-    fun bind(s: Settings, backgroundAllowed: Boolean) {
+    fun bind(s: Settings, steps: List<Setup.Step>) {
         binding = true
         segMode.select(s.mode.name)
         segStop.select(s.maxMin.toString())
         segOutput.select(s.output.name)
-        val m = Masjids.byId(s.masjid)
+        val m = s.current
+        favs(s)
         v<TextView>(R.id.modeHelp).text = when (s.mode) {
             Mode.ADHAAN -> "Plays when ${m.short} goes live around each adhaan you've switched on below. Sleeps in between to save battery."
             Mode.ALL -> "Plays everything ${m.short} broadcasts: adhaan, salaah and talks. Uses more battery."
@@ -123,15 +126,57 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         volume.progress = s.volumePct
         v<TextView>(R.id.volValue).text = "${s.volumePct}%"
         mute.isChecked = s.muted
-        val o = Masjids.other(s.masjid)
         v<Switch>(R.id.backup).isChecked = s.backup
         v<Switch>(R.id.missed).isChecked = s.missedAlert
-        v<TextView>(R.id.backupHelp).text = "At salaah time, if ${m.short} isn't broadcasting but ${o.short} is, play ${o.short}. Switches back to ${m.short} as soon as it comes on."
-        v<TextView>(R.id.bgStatus).apply {
-            text = if (backgroundAllowed) "Background running is allowed" else "Background running isn't allowed yet"
-            setTextColor(c(if (backgroundAllowed) R.color.live else R.color.warn))
-        }
-        v<View>(R.id.batteryBtn).visibility = if (backgroundAllowed) View.GONE else View.VISIBLE
+        val others = s.favs.filter { it.mount != m.mount }.map { it.short }
+        v<TextView>(R.id.backupHelp).text = if (others.isEmpty())
+            "Add another masjid above to use it as a backup."
+        else "At salaah time, if ${m.short} isn't broadcasting but ${others.joinToString(" or ")} is, play that instead. Switches back to ${m.short} as soon as it comes on."
+        SetupList.render(v(R.id.setupList), steps, cb::onStep, cb::onSamsungDone)
         binding = false
+    }
+
+    private fun favs(s: Settings) {
+        val list: LinearLayout = v(R.id.favList)
+        list.removeAllViews()
+        s.favs.forEachIndexed { i, f ->
+            if (i > 0) list.addView(View(ctx).apply {
+                setBackgroundColor(c(R.color.stroke))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (1 * dp).toInt())
+            })
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = (60 * dp).toInt()
+            }
+            val texts = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setPadding(0, (8 * dp).toInt(), 0, (8 * dp).toInt())
+            }
+            val current = f.mount == s.masjid
+            texts.addView(TextView(ctx).apply {
+                text = if (current) "${f.full}  ·  playing" else f.full
+                textSize = 16f; setTextColor(c(if (current) R.color.gold else R.color.ink))
+            })
+            texts.addView(TextView(ctx).apply {
+                val src = if (f.board != null) "Live times from the masjid board" else "Calculated times · tap to add the masjid board"
+                text = listOf(f.location, src).filter { it.isNotBlank() }.joinToString(" · ")
+                textSize = 13f; setTextColor(c(R.color.muted))
+            })
+            texts.setBackgroundResource(R.drawable.bg_rowclick)
+            texts.setOnClickListener { cb.onTimesLink(f) }
+            row.addView(texts)
+            if (s.favs.size > 1) row.addView(android.widget.ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_close)
+                imageTintList = ColorStateList.valueOf(c(R.color.muted))
+                setPadding((12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt())
+                layoutParams = LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt())
+                setBackgroundResource(R.drawable.bg_round)
+                contentDescription = "Remove ${f.full}"
+                setOnClickListener { cb.onRemoveFav(f.mount) }
+            })
+            list.addView(row)
+        }
+        v<View>(R.id.addFav).visibility = if (s.favs.size < MAX_FAVS) View.VISIBLE else View.GONE
     }
 }

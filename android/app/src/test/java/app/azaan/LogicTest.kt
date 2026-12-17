@@ -83,4 +83,35 @@ class LogicTest {
         assertNull(LiveStatus.find("""{"icestats":{}}""", "noorstanger"))
         assertEquals("a", LiveStatus.find("""{"icestats":{"source":{"listenurl":"http://x:8000/noorstanger","server_type":"audio/ogg","stream_start":"a"}}}""", "noorstanger")!!.start)
     }
+
+    @Test fun directoryParsesLivemasjidHomePage() {
+        val list = Directory.parse(res("lm_snippet.html"))
+        val noor = list.first { it.mount == "noorstanger" }
+        assertEquals("Masjid", noor.type)
+        assertTrue(Directory.search(list, "stanger", "Masjid").any { it.mount == "noorstanger" })
+        assertTrue(Directory.search(list, "stanger", "Aalim").none { it.mount == "noorstanger" })
+    }
+
+    @Test fun calculatedTimesFromAladhan() {
+        val t = DayTimes.parseAladhan(res("aladhan.json"), LocalDate.of(2026, 12, 16), "KwaDukuza")
+        assertTrue(t.calculated)
+        val fajr = t.rows.first { it.key == "fajr" }
+        assertEquals(LocalTime.of(3, 15), fajr.adhaan)
+        assertNull(fajr.jamaat)
+        // No jamaat: listen for 45 minutes after the adhaan.
+        val esha = WatchService.windows(t).first { it.salah.key == "esha" }
+        assertEquals(LocalTime.of(21, 5), esha.end.toLocalTime())
+    }
+
+    @Test fun boardLinks() {
+        assertEquals("kwadukuza-noor", TimesRepo.boardFromLink("https://masjidboardlive.com/boards/?kwadukuza-noor"))
+        assertEquals("kwadukuza-jamia", TimesRepo.boardFromLink(" masjidboardlive.com/boards/?id=kwadukuza-jamia "))
+        assertNull(TimesRepo.boardFromLink("https://example.com/"))
+    }
+
+    @Test fun shortNamesFromDirectory() {
+        val m = Masjids.fromEntry(DirEntry("Masjid-un-Noor, Ladysmith, KZN", "noorlady", "Masjid", "Ladysmith"))
+        assertEquals("Noor", m.short)
+        assertEquals(Masjids.NOOR, Masjids.fromEntry(DirEntry("x", "noorstanger", "Masjid", "")))
+    }
 }

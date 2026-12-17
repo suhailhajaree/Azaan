@@ -71,3 +71,54 @@ class Tabs(private val app: View, private val onChange: (Int) -> Unit) {
         onChange(i)
     }
 }
+
+/** The setup checklist, shown on the welcome page and in Settings. */
+object SetupList {
+    fun render(box: LinearLayout, steps: List<Setup.Step>, onStep: (String) -> Unit, onSamsungDone: () -> Unit) {
+        val ctx = box.context
+        val dp = ctx.resources.displayMetrics.density
+        fun c(id: Int) = ctx.getColor(id)
+        fun px(v: Int) = (v * dp).toInt()
+        box.removeAllViews()
+        steps.forEachIndexed { i, st ->
+            if (i > 0) box.addView(View(ctx).apply {
+                setBackgroundColor(c(R.color.stroke))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(1))
+            })
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, px(14), 0, px(14)) }
+            row.addView(ImageView(ctx).apply {
+                setImageResource(if (st.done) R.drawable.ic_check else R.drawable.ic_todo)
+                imageTintList = ColorStateList.valueOf(c(if (st.done) R.color.live else R.color.warn))
+                layoutParams = LinearLayout.LayoutParams(px(22), px(22)).apply { topMargin = px(1) }
+            })
+            val texts = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = px(12) }
+            }
+            texts.addView(TextView(ctx).apply { text = st.title; textSize = 16f; setTextColor(c(R.color.ink)) })
+            texts.addView(TextView(ctx).apply {
+                text = if (st.done) "Done" else st.help
+                textSize = 13f; setTextColor(c(R.color.muted)); setLineSpacing(0f, 1.15f); setPadding(0, px(3), 0, 0)
+            })
+            row.addView(texts)
+            fun button(label: String, filled: Boolean, click: () -> Unit) = TextView(ctx).apply {
+                text = label; textSize = 14f; typeface = MEDIUM; gravity = Gravity.CENTER
+                setTextColor(c(if (filled) R.color.goldInk else R.color.gold))
+                setBackgroundResource(if (filled) R.drawable.bg_pill else R.drawable.bg_chip)
+                setPadding(px(16), 0, px(16), 0)
+                minWidth = px(76)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(40)).apply { marginStart = px(10) }
+                setOnClickListener { click() }
+            }
+            if (!st.done) {
+                val btns = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+                btns.addView(button(st.action, true) { onStep(st.key) })
+                if (st.key == "samsung") btns.addView(button("Done", false) { onSamsungDone() }.apply {
+                    (layoutParams as LinearLayout.LayoutParams).topMargin = px(8)
+                })
+                row.addView(btns)
+            }
+            box.addView(row)
+        }
+    }
+}
