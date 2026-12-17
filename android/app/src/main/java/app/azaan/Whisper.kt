@@ -124,7 +124,7 @@ object Whisper {
         val out = nativeRun(ctxPtr, head, threads(), false) ?: throw IllegalStateException("whisper failed")
         val lang = out.substringBefore('\n'); val text = out.substringAfter('\n').trim()
         val t = text.lowercase()
-        val salah = salahName(r)
+        val salah = salahName(ctx, r)
         val adhaan = has(t, "حي على", "حى على", "أشهد", "اشهد", "hayya", "ashhadu", "ash-hadu", "come to prayer", "come to success")
         val iqamah = has(t, "قد قامت", "qad qamat")
         val prayer = has(t, "سمع الله", "رب العالمين", "الحمد لله رب", "إياك نعبد", "اياك نعبد", "ولا الضالين", "sami'allah", "samiallah", "rabbil alamin", "lord of the worlds")
@@ -160,7 +160,15 @@ object Whisper {
     private fun has(t: String, vararg w: String) = w.any { it.lowercase() in t }
 
     /** Which salaah a recording most likely belongs to, from the time of day. */
-    fun salahName(r: Rec): String? {
+    fun salahName(ctx: Context, r: Rec): String? {
+        // Match against the masjid's own timetable when we have it: from 10 min before adhaan to 25 min after jamaat.
+        val m = Prefs(ctx).favs.firstOrNull { it.mount == r.mount }
+        val t = r.start.toLocalTime()
+        m?.let { TimesRepo.today(ctx, it) }?.rows?.filter { it.playable && it.adhaan != null }?.firstOrNull { s ->
+            val a = s.adhaan!!; val j = s.jamaat ?: a.plusMinutes(15)
+            t >= a.minusMinutes(10) && t <= j.plusMinutes(25)
+        }?.let { return if (it.key == "dhuhr" && r.start.dayOfWeek == DayOfWeek.FRIDAY) "Jumu'ah" else it.name }
+        // Otherwise the usual South African windows.
         val h = r.start.hour + r.start.minute / 60.0
         return when {
             h in 3.0..7.0 -> "Fajr"

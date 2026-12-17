@@ -186,7 +186,7 @@ class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit,
         if (r.secs < 20 && filter != "saved") return false   // clicks and test blips
         if (query.isEmpty()) return true
         val l = labels[r.id]
-        val hay = listOf(title(r), l?.snippet, l?.cat, Whisper.salahName(r), day(r.start.toLocalDate()),
+        val hay = listOf(title(r), l?.snippet, l?.cat, day(r.start.toLocalDate()),
             r.start.format(FULL), r.start.format(DateTimeFormatter.ofPattern("HH:mm")), langName(l?.lang))
             .joinToString(" ").lowercase()
         return query.split(" ").all { it in hay }
@@ -218,7 +218,7 @@ class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit,
     }
 
     // ---- rows ----
-    /** Salaah and adhaan: "Esha Salaah · Tue 15 Dec". Talks: their own heading. Unsorted: the salaah time it falls in. */
+    /** Whisper's verdict: "Esha Salaah · 15 Dec", or a talk's own heading. Not listened to yet: "Recording · 15 Dec". */
     private fun title(r: Rec): String {
         val l = labels[r.id]
         val date = r.start.format(DAY)
@@ -227,7 +227,7 @@ class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit,
             "adhaan", "salaah" -> "${l.title} · $date"
             "quran" -> "Qur'an recitation · $date"
             "short" -> "Short clip · $date"
-            else -> "${Whisper.salahName(r) ?: "Recording"} · $date"
+            else -> "Recording · $date"
         }
     }
 

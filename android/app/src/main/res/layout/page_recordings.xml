@@ -55,7 +55,7 @@
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="10dp"
             android:drawableTint="@color/muted"
-            android:hint="Search: Fajr, 28 Nov, Friday…"
+            android:hint="Search: Esha, 28 Nov, patience…"
             android:imeOptions="actionSearch"
             android:inputType="text"
             android:paddingLeft="14dp"
