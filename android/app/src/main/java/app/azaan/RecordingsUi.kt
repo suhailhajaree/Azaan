@@ -153,6 +153,7 @@ class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit,
         if ("salaah" in have) opts += "salaah" to "Salaah"
         if ("talk" in have || "jumuah" in have) opts += "talk" to "Talks"
         if ("quran" in have) opts += "quran" to "Qur'an"
+        if ("dua" in have) opts += "dua" to "Du'a"
         opts += "long" to "15 min +"
         opts += "saved" to "Downloaded"
         if (opts.none { it.first == filter }) filter = "all"
@@ -226,6 +227,7 @@ class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit,
             "talk", "jumuah" -> l.title.ifBlank { "Talk" }
             "adhaan", "salaah" -> "${l.title} · $date"
             "quran" -> "Qur'an recitation · $date"
+            "dua" -> "${l.title} · $date"
             "short" -> "Short clip · $date"
             else -> "Recording · $date"
         }
@@ -318,6 +320,7 @@ class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit,
         "adhaan" -> "Adhaan" to R.color.gold
         "salaah" -> "Salaah" to R.color.live
         "quran" -> "Qur'an" to R.color.live
+        "dua" -> "Du'a" to R.color.live
         "talk" -> "Talk" to R.color.warn
         "jumuah" -> "Jumu'ah" to R.color.warn
         else -> null

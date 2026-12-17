@@ -125,24 +125,37 @@ object Whisper {
         val lang = out.substringBefore('\n'); val text = out.substringAfter('\n').trim()
         val t = text.lowercase()
         val salah = salahName(ctx, r)
-        val adhaan = has(t, "حي على", "حى على", "أشهد", "اشهد", "hayya", "ashhadu", "ash-hadu", "come to prayer", "come to success")
+        val adhaan = has(t, "حي على", "حى على", "أشهد", "اشهد", "hayya", "ashhadu", "ash-hadu", "come to prayer", "come to success", "bear witness", "none worthy of worship", "messenger of allah")
         val iqamah = has(t, "قد قامت", "qad qamat")
-        val prayer = has(t, "سمع الله", "رب العالمين", "الحمد لله رب", "إياك نعبد", "اياك نعبد", "ولا الضالين", "sami'allah", "samiallah", "rabbil alamin", "lord of the worlds")
+        val dua = has(t, "برحمتك", "نستغي", "قيوم", "اللهم", "سبحانك إني", "ربنا آتنا", "ربنا اتنا", "o allah", "allahumma")
+        val takbeer = t.trimStart().let { it.startsWith("الله أك") || it.startsWith("والله أك") || it.startsWith("اللّه أك") || it.startsWith("allahu akbar") }
+        val prayer = has(t, "مالك يوم الدين", "الرحمن الرحيم", "سمع الله", "رب العالمين", "الحمد لله رب", "إياك نعبد", "اياك نعبد", "ولا الضالين", "sami'allah", "samiallah", "rabbil alamin", "lord of the worlds")
         val arabic = text.count { it in '\u0600'..'\u06FF' } > text.length / 2
         val friday = r.start.dayOfWeek == DayOfWeek.FRIDAY && r.start.toLocalTime().let { it > LocalTime.of(11, 30) && it < LocalTime.of(14, 30) }
         return when {
             adhaan && r.secs < 9 * 60 -> Label("adhaan", listOfNotNull(salah, "Adhaan").joinToString(" "), lang = lang)
-            adhaan || iqamah || prayer -> Label("salaah", listOfNotNull(salah, "Salaah").joinToString(" "), lang = lang)
+            adhaan -> Label("salaah", listOfNotNull(salah, "Adhaan & Salaah").joinToString(" "), lang = lang)
+            iqamah || prayer || (takbeer && !dua) -> Label("salaah", listOfNotNull(salah, "Salaah").joinToString(" "), lang = lang)
+            dua -> Label("dua", listOfNotNull("Du'a", salah?.let { "after $it" }).joinToString(" "), lang = lang)
             arabic && lang == "ar" -> Label("quran", "Qur'an recitation", lang = lang)
             else -> {
                 // A talk: get the gist in English from a little later on, where the speaker has settled in.
-                val from = if (r.secs > 240) 45 else 0
-                val gist = pcm(ctx, r, from, 75)?.let { nativeRun(ctxPtr, it, threads(), true) }?.substringAfter('\n')?.trim().orEmpty()
-                val snippet = (if (gist.isNotBlank()) gist else text).take(220)
-                Label(if (friday) "jumuah" else "talk", topic(gist.ifBlank { text }), snippet, lang)
+                // Skip pauses: try later parts until there's real speech.
+                var gist = ""
+                for (from in listOf(45, 180, 420, 0)) {
+                    if (from > 0 && from + 30 > r.secs) continue
+                    gist = clean(pcm(ctx, r, from, 75)?.let { nativeRun(ctxPtr, it, threads(), true) }?.substringAfter('\n').orEmpty())
+                    if (gist.length >= 40) break
+                }
+                val snippet = (if (gist.isNotBlank()) gist else clean(text)).take(220)
+                Label(if (friday) "jumuah" else "talk",
+                    topic(gist.ifBlank { clean(text) }).let { if (it == "Talk" && friday) "Jumu'ah bayaan" else it }, snippet, lang)
             }
         }
     }
+
+    /** Drops Whisper's sound notes like "(clears throat)" or "[Music]". */
+    private fun clean(t: String) = t.replace(Regex("""[(\[*][^)\]*]{0,40}[)\]*]"""), " ").replace(Regex("""\s+"""), " ").trim()
 
     /** A short heading for a talk from its opening words, e.g. "Patience in hard times". */
     fun topic(text: String): String {
@@ -152,6 +165,7 @@ object Whisper {
             ?: t.split(Regex("""(?<=[.!?])\s+""")).firstOrNull { it.split(" ").size >= 4 && !Regex("""(?i)^(bismillah|in the name|all praise|peace be|assalam|alhamdulillah|respected|my dear|dear)""").containsMatchIn(it) }
             ?: return "Talk"
         val words = raw.split(Regex("""[.,;:!?]""")).first().trim().split(" ").filter { it.isNotBlank() }
+            .dropWhile { it.lowercase() in setOf("and", "so", "but", "now", "then", "because", "also", "well", "okay", "ok") }
         if (words.isEmpty()) return "Talk"
         val short = words.take(7).joinToString(" ").trimEnd('-', ' ')
         return short.replaceFirstChar { it.uppercase() } + if (words.size > 7) "…" else ""

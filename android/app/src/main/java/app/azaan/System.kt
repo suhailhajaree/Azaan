@@ -42,7 +42,23 @@ object Net {
 object Setup {
     data class Step(val key: String, val title: String, val help: String, val done: Boolean, val action: String)
 
-    private val isSamsung = Build.MANUFACTURER.equals("samsung", true)
+    /** Phone makers that put their own battery saver on top of Android's, and what to change there. */
+    private fun brand(): Pair<String, String>? {
+        val m = Build.MANUFACTURER.lowercase()
+        return when {
+            m == "samsung" -> "Samsung: battery Unrestricted" to
+                "Opens Pocket Masjid's app info. Tap Battery → Unrestricted, then come back. The tick appears by itself."
+            m in setOf("xiaomi", "redmi", "poco") -> "Xiaomi: Autostart and No restrictions" to
+                "Opens Pocket Masjid's app info. Turn on Autostart, then Battery saver → No restrictions, and come back."
+            m in setOf("huawei", "honor") -> "Huawei: launch manually" to
+                "Opens Pocket Masjid's app info. Tap App launch (or Battery → App launch), turn off Manage automatically and allow all three, then come back."
+            m in setOf("oppo", "realme", "oneplus") -> "Allow background activity" to
+                "Opens Pocket Masjid's app info. Tap Battery → Allow background activity (and Allow auto launch if shown), then come back."
+            m in setOf("vivo", "iqoo") -> "Vivo: high background power" to
+                "Opens Pocket Masjid's app info. Tap Battery → Allow high background power use, then come back."
+            else -> null   // Google, Nokia, Motorola and others only need the step above.
+        }
+    }
 
     fun steps(ctx: Context, prefs: Prefs): List<Step> {
         val s = mutableListOf<Step>()
@@ -54,14 +70,11 @@ object Setup {
         s += Step("battery", "Run in the background", "Choose Allow so Android doesn't stop Pocket Masjid to save battery.", battery, "Allow")
         if (Build.VERSION.SDK_INT >= 31 && !ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
             s += Step("alarm", "Alarms on time", "Lets Pocket Masjid wake up just before each adhaan.", false, "Allow")
-        if (isSamsung) {
-            // Unrestricted on Samsung = not battery-optimised and not background-restricted; both are read from the phone.
+        brand()?.let { (title, help) ->
+            // What the phone lets us read: not battery-optimised and not background-restricted.
             val restricted = Build.VERSION.SDK_INT >= 28 &&
                 ctx.getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted
-            val ok = battery && !restricted
-            s += Step("samsung", "Samsung: battery Unrestricted",
-                "Opens Pocket Masjid's app info. Tap Battery → Unrestricted, then come back. The tick appears by itself.",
-                ok, "Open")
+            s += Step("samsung", title, help, battery && !restricted, "Open")
         }
         return s
     }
