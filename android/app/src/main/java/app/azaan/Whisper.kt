@@ -130,13 +130,17 @@ object Whisper {
         val dua = has(t, "برحمتك", "نستغي", "قيوم", "اللهم", "سبحانك إني", "ربنا آتنا", "ربنا اتنا", "o allah", "allahumma")
         val takbeer = t.trimStart().let { it.startsWith("الله أك") || it.startsWith("والله أك") || it.startsWith("اللّه أك") || it.startsWith("allahu akbar") }
         val prayer = has(t, "مالك يوم الدين", "الرحمن الرحيم", "سمع الله", "رب العالمين", "الحمد لله رب", "إياك نعبد", "اياك نعبد", "ولا الضالين", "sami'allah", "samiallah", "rabbil alamin", "lord of the worlds")
+        val durood = has(t, "صلى الله عليه", "صل على", "صلي على", "اللهم صل", "على سيدنا محمد", "salawat", "durood")
+        val sung = Melody.melodic(head)   // Qur'an and salaah are recited in long held notes; du'a is read like speech
         val arabic = text.count { it in '\u0600'..'\u06FF' } > text.length / 2
         val friday = r.start.dayOfWeek == DayOfWeek.FRIDAY && r.start.toLocalTime().let { it > LocalTime.of(11, 30) && it < LocalTime.of(14, 30) }
         return when {
             adhaan && r.secs < 9 * 60 -> Label("adhaan", listOfNotNull(salah, "Adhaan").joinToString(" "), lang = lang)
             adhaan -> Label("salaah", listOfNotNull(salah, "Adhaan & Salaah").joinToString(" "), lang = lang)
-            iqamah || prayer || (takbeer && !dua) -> Label("salaah", listOfNotNull(salah, "Salaah").joinToString(" "), lang = lang)
-            dua -> Label("dua", listOfNotNull("Du'a", salah?.let { "after $it" }).joinToString(" "), lang = lang)
+            iqamah -> Label("salaah", listOfNotNull(salah, "Salaah").joinToString(" "), lang = lang)
+            durood -> Label("dua", "Dhikr & durood", lang = lang)
+            (prayer || takbeer) && sung && !dua -> Label("salaah", listOfNotNull(salah, "Salaah").joinToString(" "), lang = lang)
+            arabic && !sung || dua -> Label("dua", listOfNotNull("Du'a", salah?.let { "after $it" }).joinToString(" "), lang = lang)
             arabic && lang == "ar" -> Label("quran", "Qur'an recitation", lang = lang)
             else -> {
                 // A talk: get the gist in English from a little later on, where the speaker has settled in.
@@ -250,4 +254,40 @@ object Whisper {
             var sum = 0f; for (q in s until e) sum += out[q]; sum / (e - s) / 32768f
         }
     }
+}
+
+/** Sound-only check, kept apart from the engine so it can be tested on its own. */
+object Melody {
+    /**
+     * True when the voice is held in long notes, as in Qur'an recitation, rather than read like speech.
+     * Share of voiced time in notes of 0.4 s or more: du'a measured 5-26 %, recitation 40-79 %, talks 0 %.
+     */
+    fun melodic(x: FloatArray, sr: Int = 16_000): Boolean {
+        val fl = sr * 40 / 1000; val hop = sr / 100; val lo = sr / 400; val hi = sr / 75
+        val n = ((x.size - fl) / hop).coerceAtLeast(0)
+        if (n < 100) return false
+        val en = FloatArray(n); val pitched = BooleanArray(n)
+        val fr = FloatArray(fl)
+        for (f in 0 until n) {
+            val o = f * hop
+            var mean = 0f; for (i in 0 until fl) mean += x[o + i]; mean /= fl
+            var e = 0f; for (i in 0 until fl) { fr[i] = x[o + i] - mean; e += fr[i] * fr[i] }
+            en[f] = kotlin.math.sqrt(e / fl)
+            if (e <= 0f) continue
+            var best = 0f
+            for (k in lo until hi) {
+                var a = 0f; for (i in 0 until fl - k) a += fr[i] * fr[i + k]
+                if (a > best) best = a
+            }
+            pitched[f] = best / e > 0.55f
+        }
+        val thr = en.sorted()[(n * 0.3).toInt()] * 1.5f
+        var voiced = 0; var inLong = 0; var run = 0
+        for (f in 0..n) {
+            val v = f < n && pitched[f] && en[f] > thr
+            if (v) { voiced++; run++ } else { if (run >= 40) inLong += run; run = 0 }
+        }
+        return voiced > 0 && inLong.toFloat() / voiced >= 0.33f
+    }
+
 }

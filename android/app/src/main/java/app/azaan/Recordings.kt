@@ -65,7 +65,7 @@ object Recordings {
 /** Labels kept on the phone (recording id → label). */
 object Labels {
     private var map: MutableMap<String, Label>? = null
-    private fun file(ctx: Context) = File(ctx.filesDir, "labels.json")
+    private fun file(ctx: Context) = File(ctx.filesDir, "labels2.json")
 
     @Synchronized fun all(ctx: Context): Map<String, Label> {
         map?.let { return it }
