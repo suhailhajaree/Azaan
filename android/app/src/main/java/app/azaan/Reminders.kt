@@ -28,9 +28,26 @@ object Reminders {
     fun uri(ctx: Context, res: Int): android.net.Uri = android.net.Uri.parse("android.resource://${ctx.packageName}/$res")
 
     /** Plays a sound once, for choosing in Settings. */
+    private var player: android.media.MediaPlayer? = null
+
+    /** Through the media volume, so it is heard even when the phone is on vibrate; kept until it finishes. */
     fun preview(ctx: Context, key: String) {
-        val res = SOUNDS[key]?.second ?: return
-        runCatching { android.media.RingtoneManager.getRingtone(ctx, uri(ctx, res))?.play() }
+        player?.release(); player = null
+        val res = SOUNDS[key]?.second
+        if (res == null) {   // vibrate only: give a short buzz
+            runCatching {
+                ctx.getSystemService(android.os.Vibrator::class.java)
+                    .vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400), -1))
+            }
+            return
+        }
+        player = runCatching {
+            android.media.MediaPlayer.create(ctx.applicationContext, res,
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(), 0)
+        }.getOrNull()?.apply {
+            setOnCompletionListener { it.release(); if (player === it) player = null }
+            start()
+        }
     }
 
     /** Android fixes a channel's sound when it is created, so each sound has its own channel. */
