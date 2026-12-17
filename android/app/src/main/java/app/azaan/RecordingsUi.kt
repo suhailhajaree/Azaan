@@ -218,8 +218,18 @@ class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit,
     }
 
     // ---- rows ----
-    private fun title(r: Rec): String = labels[r.id]?.title?.takeIf { it.isNotBlank() }
-        ?: "Recording at ${r.start.format(DateTimeFormatter.ofPattern("HH:mm"))}"
+    /** Salaah and adhaan: "Esha Salaah · Tue 15 Dec". Talks: their own heading. Unsorted: the salaah time it falls in. */
+    private fun title(r: Rec): String {
+        val l = labels[r.id]
+        val date = r.start.format(DAY)
+        return when (l?.cat) {
+            "talk", "jumuah" -> l.title.ifBlank { "Talk" }
+            "adhaan", "salaah" -> "${l.title} · $date"
+            "quran" -> "Qur'an recitation · $date"
+            "short" -> "Short clip · $date"
+            else -> "${Whisper.salahName(r) ?: "Recording"} · $date"
+        }
+    }
 
     private fun newRow(): LinearLayout = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -276,7 +286,7 @@ class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit,
         catTag(l?.cat)?.takeIf { (t, _) -> !name.contains(t) }?.let { (t, col) ->
             sub.append(t); sub.setSpan(ForegroundColorSpan(c(col)), 0, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); sub.append("  ·  ")
         }
-        if (l != null) sub.append(r.start.format(DateTimeFormatter.ofPattern("HH:mm"))).append("  ·  ")
+        sub.append(r.start.format(DateTimeFormatter.ofPattern("HH:mm"))).append("  ·  ")
         sub.append(Recordings.length(r.secs))
         langName(l?.lang)?.takeIf { l?.cat == "talk" || l?.cat == "jumuah" }?.let { sub.append("  ·  ").append(it) }
         (texts.getChildAt(1) as TextView).text = sub
@@ -391,6 +401,7 @@ class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit,
 
     companion object {
         private val FULL = DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm", Locale.ENGLISH)
+        private val DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
         private val SHORT = DateTimeFormatter.ofPattern("EEEE d MMM", Locale.ENGLISH)
         fun day(d: LocalDate): String {
             val today = LocalDate.now(ZONE)

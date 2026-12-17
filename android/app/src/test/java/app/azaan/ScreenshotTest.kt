@@ -66,7 +66,7 @@ class ScreenshotTest {
         val recs = listOf(r(0, 13, 0, 248), r(0, 13, 17, 405), r(0, 4, 0, 301), r(0, 4, 20, 557), r(1, 19, 45, 2460), r(1, 18, 54, 190))
         val labels = mapOf(recs[0].id to Label("adhaan", "Dhuhr Adhaan", lang = "ar"), recs[1].id to Label("salaah", "Dhuhr Salaah"),
             recs[2].id to Label("adhaan", "Fajr Adhaan"), recs[3].id to Label("salaah", "Fajr Salaah"),
-            recs[4].id to Label("talk", "Talk", "Today we will speak about patience, and how the Prophet ﷺ remained patient in the most difficult times…", "ur"))
+            recs[4].id to Label("talk", Whisper.topic("Bismillah. Today we will speak about patience in hard times, and how the Prophet remained patient."), "Today we will speak about patience, and how the Prophet ﷺ remained patient in the most difficult times…", "ur"))
         RecordingsUi(app.findViewById(R.id.rroot), {}, {}).preview("Stanger Jaamia", recs, labels)
         paparazzi.snapshot(app)
     }

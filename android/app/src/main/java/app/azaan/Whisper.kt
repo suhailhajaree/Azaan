@@ -139,9 +139,22 @@ object Whisper {
                 val from = if (r.secs > 240) 45 else 0
                 val gist = pcm(ctx, r, from, 75)?.let { nativeRun(ctxPtr, it, threads(), true) }?.substringAfter('\n')?.trim().orEmpty()
                 val snippet = (if (gist.isNotBlank()) gist else text).take(220)
-                Label(if (friday) "jumuah" else "talk", if (friday) "Jumu'ah bayaan" else "Talk", snippet, lang)
+                Label(if (friday) "jumuah" else "talk", topic(gist.ifBlank { text }), snippet, lang)
             }
         }
+    }
+
+    /** A short heading for a talk from its opening words, e.g. "Patience in hard times". */
+    fun topic(text: String): String {
+        val t = text.replace(Regex("""\s+"""), " ").trim()
+        val cue = Regex("""(?i)\b(?:speak(?:ing)? about|talk(?:ing)? about|discuss(?:ing)?|topic (?:is|of)|subject (?:is|of)|lesson (?:is )?(?:on|about)|reflect(?:ing)? on|focus(?:ing)? on|look(?:ing)? at|explain(?:ing)?)\s+(?:the\s+(?:topic|subject|importance)\s+of\s+)?(.+)""")
+        val raw = cue.find(t)?.groupValues?.get(1)
+            ?: t.split(Regex("""(?<=[.!?])\s+""")).firstOrNull { it.split(" ").size >= 4 && !Regex("""(?i)^(bismillah|in the name|all praise|peace be|assalam|alhamdulillah|respected|my dear|dear)""").containsMatchIn(it) }
+            ?: return "Talk"
+        val words = raw.split(Regex("""[.,;:!?]""")).first().trim().split(" ").filter { it.isNotBlank() }
+        if (words.isEmpty()) return "Talk"
+        val short = words.take(7).joinToString(" ").trimEnd('-', ' ')
+        return short.replaceFirstChar { it.uppercase() } + if (words.size > 7) "…" else ""
     }
 
     private fun has(t: String, vararg w: String) = w.any { it.lowercase() in t }
