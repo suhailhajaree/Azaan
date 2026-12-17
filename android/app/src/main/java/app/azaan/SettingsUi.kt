@@ -29,7 +29,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
     private val segMode = Seg(v(R.id.segMode), listOf("ADHAAN" to "Adhaan only", "ALL" to "Everything", "OFF" to "Off")) { cb.onMode(Mode.valueOf(it)) }
     private val segStop = Seg(v(R.id.segStop), listOf("5" to "5 min", "10" to "10 min", "20" to "20 min", "0" to "Until end")) { cb.onMaxMin(it.toInt()) }
     private val segOutput = Seg(v(R.id.segOutput), listOf("AUTO" to "Automatic", "PHONE" to "Phone", "BLUETOOTH" to "Bluetooth")) { cb.onOutput(Output.valueOf(it)) }
-    private val segRemindWhen = Seg(v(R.id.segRemindWhen), listOf("0" to "At adhaan", "5" to "5 min before", "15" to "15 min before")) { cb.onRemindMin(it.toInt()) }
+    private val segRemindWhen = Seg(v(R.id.segRemindWhen), listOf("0" to "On time", "5" to "5 min", "15" to "15 min")) { cb.onRemindMin(it.toInt()) }
     private val volSwitch: Switch = v(R.id.volSwitch)
     private val volume: SeekBar = v(R.id.volume)
     private val mute: Switch = v(R.id.mute)

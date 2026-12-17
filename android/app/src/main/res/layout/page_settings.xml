@@ -109,7 +109,7 @@
             </LinearLayout>
             <TextView style="@style/Help" android:layout_marginTop="0dp" android:text="A notification for each salaah, also on your watch when it shows phone notifications. Works even when auto-play is off." />
             <LinearLayout android:id="@+id/remindBlock" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-                <TextView style="@style/Label" android:text="When" />
+                <TextView style="@style/Label" android:text="When · before the adhaan" />
                 <LinearLayout android:id="@+id/segRemindWhen" style="@style/Seg" />
                 <TextView style="@style/Label" android:text="Alert · tap to hear it" />
                 <LinearLayout android:id="@+id/remindSounds" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
@@ -168,7 +168,7 @@
             android:layout_marginTop="26dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.2"
-            android:text="Pocket Masjid 1.6.1 · Salaah times from MasjidBoard Live\nLive audio from Livemasjid"
+            android:text="Pocket Masjid 1.6.2 · Salaah times from MasjidBoard Live\nLive audio from Livemasjid"
             android:textColor="@color/faint"
             android:textSize="12sp" />
     </LinearLayout>
