@@ -493,7 +493,7 @@ class WatchService : Service() {
     }
 
     private fun post(s: EngineState) {
-        main.post { PrayerWidget.update(this) }
+        main.post { runCatching { PrayerWidget.update(this) } }
         Bus.post(s)
         if (s != lastPosted && !dead) { lastPosted = s; nm.notify(NOTE_ID, notification()) }
         if (::session.isInitialized) setSessionState()
