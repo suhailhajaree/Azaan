@@ -13,6 +13,15 @@ class LogicTest {
     private fun res(n: String) = javaClass.classLoader!!.getResource(n)!!.readText()
     private val wed = LocalDate.of(2026, 12, 16)
 
+    @Test fun adhaanOnlyIgnoresSalaahBroadcast() {
+        val t = DayTimes.parse(res("noor.json"), wed)
+        val esha = t.rows.first { it.key == "esha" }
+        val adhaan = java.time.ZonedDateTime.of(wed, esha.adhaan!!, ZONE)
+        assertTrue(WatchService.adhaanStart(t, adhaan.minusMinutes(5)))
+        assertTrue(WatchService.adhaanStart(t, adhaan.plusMinutes(3)))
+        assertFalse(WatchService.adhaanStart(t, java.time.ZonedDateTime.of(wed, esha.jamaat!!, ZONE)))
+    }
+
     @Test fun parsesNoorBoard() {
         val t = DayTimes.parse(res("noor.json"), wed)
         assertEquals(listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Esha"), t.rows.map { it.name })

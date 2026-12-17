@@ -84,6 +84,20 @@ class WatchService : Service() {
         fun windowSalah(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Salah? =
             currentWindow(t, at, only)?.salah
 
+        /** Minutes after the adhaan time during which a new broadcast still counts as the adhaan. */
+        const val ADHAAN_START_MIN = 8L
+
+        /** In "Adhaan only": is now close enough to an adhaan for a new broadcast to start by itself?
+         *  Friday's Jumu'ah and calculated (estimated) times keep the whole window. */
+        fun adhaanStart(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Boolean {
+            t ?: return true
+            return windows(t, only).any { w ->
+                val adhaan = w.start.plusMinutes(PRE_MIN)
+                val whole = t.calculated || (w.salah.key == "dhuhr" && adhaan.dayOfWeek == java.time.DayOfWeek.FRIDAY)
+                !at.isBefore(w.start) && !at.isAfter(if (whole) w.end else minOf(w.end, adhaan.plusMinutes(ADHAAN_START_MIN)))
+            }
+        }
+
         fun inWindow(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Boolean =
             t == null || currentWindow(t, at, only) != null // no times yet: better to hear the adhaan than miss it
 
@@ -254,7 +268,8 @@ class WatchService : Service() {
                 else -> { watchdog(); limit(); return }
             }
         }
-        val inWin = inWindow(times(), now(), filter())
+        // "Adhaan only": a broadcast may start by itself only near the adhaan, so a salaah broadcast at jamaat isn't picked up.
+        val inWin = if (prefs.mode == Mode.ADHAAN) adhaanStart(times(), now(), filter()) else inWindow(times(), now(), filter())
         val pick = pick(own, bak, prefs.mode, manual, inWin, b != null, { it.key == skipKey })
         if (pick != null) {
             live = pick
