@@ -85,4 +85,30 @@ class ScreenshotTest {
         app(0, EngineState(Phase.WAITING, "Listening for Esha", "Grey Street isn't live yet"),
             base.copy(masjid = "jmmmasjid", favs = favs), 0)
     }
+
+    @Test fun setupChooseMasjids() {
+        val root = paparazzi.inflate<View>(R.layout.page_picker)
+        root.visibility = View.VISIBLE
+        Bus.liveMounts = setOf("noorstanger")
+        val noor = Directory.all(root.context).first { it.mount == "noorstanger" }
+        PickerUi(root, {}, {}, {}).openSetup(listOf(noor))
+        paparazzi.snapshot(root)
+    }
+
+    @Test fun icon() {
+        val ctx = paparazzi.context
+        val box = android.widget.LinearLayout(ctx).apply {
+            setBackgroundColor(0xFF333333.toInt()); setPadding(40, 40, 40, 40)
+            addView(android.widget.ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_launcher_fg)
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 90f; setColor(ctx.getColor(R.color.surface)) }
+                layoutParams = android.widget.LinearLayout.LayoutParams(400, 400)
+            })
+            addView(android.widget.ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_mark_gold); setBackgroundColor(ctx.getColor(R.color.bg))
+                layoutParams = android.widget.LinearLayout.LayoutParams(120, 120).apply { leftMargin = 40 }
+            })
+        }
+        paparazzi.snapshot(box)
+    }
 }

@@ -143,11 +143,11 @@ class WatchService : Service() {
         instance = this
         prefs = Prefs(this)
         nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Azaan status", NotificationManager.IMPORTANCE_LOW)
-            .apply { setShowBadge(false); description = "Shows that Azaan is waiting or playing" })
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Pocket Masjid status", NotificationManager.IMPORTANCE_LOW)
+            .apply { setShowBadge(false); description = "Shows that Pocket Masjid is waiting or playing" })
         nm.createNotificationChannel(NotificationChannel(ALERTS, "Missed broadcasts", NotificationManager.IMPORTANCE_LOW)
             .apply { description = "Tells you when the masjid didn't broadcast a salaah" })
-        session = MediaSession(this, "Azaan").apply {
+        session = MediaSession(this, "Pocket Masjid").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = playNow()
                 override fun onPause() = userStop()
@@ -482,7 +482,7 @@ class WatchService : Service() {
         session.setMetadata(MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, "${m.short} · Live")
             .putString(MediaMetadata.METADATA_KEY_ARTIST, m.full)
-            .putString(MediaMetadata.METADATA_KEY_ALBUM, "Azaan")
+            .putString(MediaMetadata.METADATA_KEY_ALBUM, "Pocket Masjid")
             .build())
     }
 

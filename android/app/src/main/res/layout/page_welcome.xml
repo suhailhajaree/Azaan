@@ -25,7 +25,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Assalamu alaikum"
+            android:text="Keep it playing"
             android:textColor="@color/ink"
             android:textSize="30sp"
             android:fontFamily="sans-serif-medium" />
@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:lineSpacingMultiplier="1.2"
-            android:text="Azaan plays your masjid live the moment it broadcasts. For that to work even when your phone is locked, Android needs to allow a few things. It only takes a minute."
+            android:text="Step 2 of 2 · Pocket Masjid plays your masjid live the moment it broadcasts. For that to work even when your phone is locked, Android needs to allow a few things. It only takes a minute."
             android:textColor="@color/muted"
             android:textSize="16sp" />
 

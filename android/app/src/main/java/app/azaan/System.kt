@@ -48,14 +48,14 @@ object Setup {
         val s = mutableListOf<Step>()
         val notif = Build.VERSION.SDK_INT < 33 ||
             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        s += Step("notif", "Notifications", "Shows that Azaan is waiting or playing, with a Stop button.", notif, "Allow")
+        s += Step("notif", "Notifications", "Shows that Pocket Masjid is waiting or playing, with a Stop button.", notif, "Allow")
         val battery = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
-        s += Step("battery", "Run in the background", "Choose Allow so Android doesn't stop Azaan to save battery.", battery, "Allow")
+        s += Step("battery", "Run in the background", "Choose Allow so Android doesn't stop Pocket Masjid to save battery.", battery, "Allow")
         if (Build.VERSION.SDK_INT >= 31 && !ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
-            s += Step("alarm", "Alarms on time", "Lets Azaan wake up just before each adhaan.", false, "Allow")
+            s += Step("alarm", "Alarms on time", "Lets Pocket Masjid wake up just before each adhaan.", false, "Allow")
         if (isSamsung)
             s += Step("samsung", "Samsung: never sleeping",
-                "Opens Battery. Tap Background usage limits → Never sleeping apps → + and pick Azaan. Then come back and tap Done.",
+                "Opens Battery. Tap Background usage limits → Never sleeping apps → + and pick Pocket Masjid. Then come back and tap Done.",
                 prefs.samsungDone, if (prefs.samsungDone) "" else "Open")
         return s
     }

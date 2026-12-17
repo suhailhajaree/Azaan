@@ -99,7 +99,7 @@ class MainUi(private val root: View, private val cb: Callbacks) {
         v<View>(R.id.setupCard).visibility = if (x.setupLeft > 0 && s.mode != Mode.OFF) View.VISIBLE else View.GONE
         v<TextView>(R.id.setupText).text = "Finish setup so the adhaan always plays · " + x.setupLeft + (if (x.setupLeft == 1) " step left" else " steps left")
         v<View>(R.id.updateCard).visibility = if (x.update != null) View.VISIBLE else View.GONE
-        v<TextView>(R.id.updateText).text = "Azaan " + x.update + " is ready to install"
+        v<TextView>(R.id.updateText).text = "Pocket Masjid " + x.update + " is ready to install"
 
         // Times
         val list: LinearLayout = v(R.id.timesList)

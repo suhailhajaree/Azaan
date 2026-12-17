@@ -184,7 +184,7 @@ object TimesRepo {
         try {
             c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
             c.useCaches = false
-            c.setRequestProperty("User-Agent", "AzaanApp/1.3 (personal listening)")
+            c.setRequestProperty("User-Agent", "PocketMasjid/1.4 (personal listening)")
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
             return c.inputStream.bufferedReader().use { it.readText() }
         } finally { c.disconnect() }

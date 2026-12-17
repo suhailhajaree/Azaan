@@ -32,14 +32,14 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         prefs = Prefs(this)
         dash = MainUi(findViewById(R.id.root), this)
         set = SettingsUi(findViewById(R.id.sroot), this)
-        picker = PickerUi(findViewById(R.id.picker), ::onPicked) { overlay(null) }
+        picker = PickerUi(findViewById(R.id.picker), ::onPicked, { overlay(null) }, ::onChosen)
         tabs = Tabs(findViewById(R.id.app)) { render() }
         tabs.select(savedInstanceState?.getInt("tab") ?: 0)
         findViewById<View>(R.id.welcomeStart).setOnClickListener {
             prefs.welcomed = true; overlay(null)
             if (prefs.mode != Mode.OFF) WatchService.send(this, WatchService.TICK)
         }
-        if (!prefs.welcomed) overlay(R.id.welcome)
+        if (!prefs.welcomed) startSetup()
         else if (prefs.mode != Mode.OFF) WatchService.send(this, WatchService.TICK)
     }
 
@@ -82,6 +82,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     @Deprecated("Back closes the picker, then returns to the Dashboard")
     override fun onBackPressed() {
         when {
+            over == R.id.picker && !prefs.welcomed -> super.onBackPressed()
             over == R.id.picker -> overlay(null)
             over == R.id.welcome -> super.onBackPressed()
             tabs.current != 0 -> tabs.select(0)
@@ -130,6 +131,23 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     override fun onUpdate() { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(prefs.latestUrl))) } }
     override fun onAction() {
         WatchService.send(this, if (Bus.state.busy && WatchService.instance != null) WatchService.STOP else WatchService.PLAY)
+    }
+
+    // First start: step 1 choose masjids, step 2 permissions.
+    private fun startSetup() {
+        val dir = Directory.all(this).associateBy { it.mount }
+        val already = if (prefs.hasChosen) prefs.favs.map { dir[it.mount] ?: DirEntry(it.full, it.mount, it.type, it.location) } else emptyList()
+        picker.openSetup(already)
+        overlay(R.id.picker)
+    }
+
+    private fun onChosen(list: List<DirEntry>) {
+        val old = prefs.favs.associateBy { it.mount }
+        val favs = list.map { old[it.mount] ?: Masjids.fromEntry(it) }   // keeps a board link set earlier
+        prefs.favs = favs
+        if (favs.none { it.mount == prefs.masjid }) prefs.masjid = favs.first().mount
+        TimesRepo.refresh(this, prefs.current(), true)
+        overlay(R.id.welcome)
     }
 
     // Picker

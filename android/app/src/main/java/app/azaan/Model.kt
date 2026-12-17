@@ -103,10 +103,12 @@ class Prefs(ctx: Context) {
     fun vol(key: String) = p.getInt("vol_$key", 80)
     fun setVol(key: String, pct: Int) = p.edit().putInt("vol_$key", pct).apply()
 
-    // Setup checklist
+    // First start (1.4): choose masjids, then the setup checklist
     var welcomed: Boolean
-        get() = p.getBoolean("welcomed", false)
-        set(v) = p.edit().putBoolean("welcomed", v).apply()
+        get() = p.getBoolean("onboarded", false)
+        set(v) = p.edit().putBoolean("onboarded", v).apply()
+    /** True once masjids were chosen (or carried over from an earlier version). */
+    val hasChosen get() = p.contains("favs") || p.contains("masjid")
     var samsungDone: Boolean
         get() = p.getBoolean("samsungDone", false)
         set(v) = p.edit().putBoolean("samsungDone", v).apply()

@@ -1,8 +1,10 @@
-# Azaan Auto-Player
+# Pocket Masjid
 
 ## Android app (recommended)
 
-**Download: [Azaan.apk](https://github.com/suhailhajaree/Azaan/raw/main/Azaan.apk)** (Android 8 or newer)
+**Download: [PocketMasjid.apk](https://github.com/suhailhajaree/Azaan/raw/main/PocketMasjid.apk)** (Android 8 or newer)
+
+Pocket Masjid (formerly Azaan) plays your masjid live on your phone.
 
 - Waits in the background all the time and plays Musjid-un-Noor or Stanger Jamia Masjid live from Livemasjid
   the moment they broadcast: around each adhaan only (default), or everything.
@@ -25,8 +27,11 @@
   you until it's done.
 - Connection indicator, and a notice when a newer version is available here.
 
+- **First start (1.4):** choose your masjids from the full list (search by name or town), then allow what
+  Android needs to keep it playing.
+
 Install: open the link on the phone, tap Download, open the file and allow "Install unknown apps" for Chrome
-when asked. Open Azaan and follow the setup steps it shows.
+when asked. Open Pocket Masjid and follow the two setup steps. It installs over Azaan 1.x as an update.
 
 Source: `android/` (Kotlin, no framework). Build: `cd android && ./gradlew assembleRelease`.
 
