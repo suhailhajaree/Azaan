@@ -126,7 +126,12 @@ object Islamic {
 
 class IslamicReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        val pending = goAsync()
+        var finished = false
+        val finish = { if (!finished) { finished = true; runCatching { pending.finish() } } }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(finish, 9_000)
         Islamic.show(ctx, intent)
         Islamic.schedule(ctx)
+        Reminders.ring(ctx, Prefs(ctx).remindSound, finish)
     }
 }

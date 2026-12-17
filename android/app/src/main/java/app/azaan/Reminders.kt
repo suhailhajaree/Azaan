@@ -14,7 +14,7 @@ import android.app.Notification
 /** Salaah reminders: a notification at (or a few minutes before) each adhaan. Paired watches show it too. */
 object Reminders {
     private const val ID = 9
-    private const val CH_VIBRATE = "remind_vibrate"
+    private const val CH_VIBRATE = "remind_buzz"
 
     /** Plain alert sounds (no music, no adhaan): key to (label, sound file). */
     val SOUNDS = linkedMapOf(
@@ -50,21 +50,16 @@ object Reminders {
         }
     }
 
-    /** Android fixes a channel's sound when it is created, so each sound has its own channel. */
+    /**
+     * The app plays the reminder sound itself (see ring), so the notification only buzzes. A notification's own sound
+     * goes through the notification volume and is lost on vibrate, when a watch takes it, or when the channel was changed.
+     */
     fun channel(ctx: Context, nm: NotificationManager, key: String): String {
-        val res = SOUNDS[key]?.second
-        if (res == null) {
-            nm.createNotificationChannel(NotificationChannel(CH_VIBRATE, "Salaah reminders · vibrate only", NotificationManager.IMPORTANCE_HIGH).apply {
-                setSound(null, null); enableVibration(true); vibrationPattern = longArrayOf(0, 400, 200, 400)
-            })
-            return CH_VIBRATE
-        }
-        val id = "remind_$key"
-        nm.createNotificationChannel(NotificationChannel(id, "Salaah reminders · ${SOUNDS[key]!!.first}", NotificationManager.IMPORTANCE_HIGH).apply {
-            setSound(uri(ctx, res), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
-            enableVibration(true)
+        (SOUNDS.keys.map { "remind_$it" } + "remind_vibrate").forEach { runCatching { nm.deleteNotificationChannel(it) } } // older versions' channels
+        nm.createNotificationChannel(NotificationChannel(CH_VIBRATE, "Reminders", NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(null, null); enableVibration(true); vibrationPattern = longArrayOf(0, 400, 200, 400)
         })
-        return id
+        return CH_VIBRATE
     }
 
     /** Salaah reminders, plus Islamic dates and Ramadaan alerts. */
@@ -108,10 +103,10 @@ object Reminders {
 
     fun test(ctx: Context) = show(ctx, Intent().putExtra("name", "Test").putExtra("kind", "test"))
 
-    fun show(ctx: Context, i: Intent) {
+    fun show(ctx: Context, i: Intent, done: () -> Unit = {}) {
         val prefs = Prefs(ctx)
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        val name = i.getStringExtra("name") ?: return
+        val name = i.getStringExtra("name") ?: return done()
         val title = when (i.getStringExtra("kind")) {
             "a15" -> "$name adhaan in 15 min"; "a5" -> "$name adhaan in 5 min"
             "j5" -> "$name jamaat in 5 min"; "jm" -> "Jumu'ah in an hour"; "test" -> "Test reminder"; else -> "Time for $name"
@@ -128,12 +123,36 @@ object Reminders {
             .setTimeoutAfter(60 * 60_000L)
             .build()
         runCatching { nm.notify(ID, n) }
+        ring(ctx, prefs.remindSound, done)
+    }
+
+    private var ringing: android.media.MediaPlayer? = null
+
+    /** Plays the chosen sound at alarm volume, unless the phone is set to silent. Calls done when it finishes. */
+    fun ring(ctx: Context, key: String, done: () -> Unit = {}) {
+        val res = SOUNDS[key]?.second
+        val am = ctx.getSystemService(android.media.AudioManager::class.java)
+        if (res == null || am.ringerMode == android.media.AudioManager.RINGER_MODE_SILENT) { done(); return }
+        ringing?.release(); ringing = null
+        ringing = runCatching {
+            android.media.MediaPlayer.create(ctx.applicationContext, res,
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(), 0)
+        }.getOrNull()?.apply {
+            setOnCompletionListener { it.release(); if (ringing === it) ringing = null; done() }
+            start()
+        }
+        if (ringing == null) done()
     }
 }
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        Reminders.show(ctx, intent)
+        val pending = goAsync()   // keep the process alive while the sound plays
+        val end = android.os.Handler(android.os.Looper.getMainLooper())
+        var finished = false
+        val finish = { if (!finished) { finished = true; runCatching { pending.finish() } } }
+        end.postDelayed(finish, 9_000)
         Reminders.schedule(ctx)
+        Reminders.show(ctx, intent, finish)
     }
 }
