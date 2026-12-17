@@ -128,8 +128,16 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putBoolean("remind", v).apply()
     /** Which moments to remind: a15, a5, a0 (before/at the adhaan), j5 (5 min before jamaat). */
     var remindAt: Set<String>
-        get() = p.getStringSet("remindAt", null) ?: setOf(when (p.getInt("remindMin", 5)) { 0 -> "a0"; 15 -> "a15"; else -> "a5" })
-        set(v) = p.edit().putStringSet("remindAt", v).apply()
+        get() {
+            // One adhaan choice, plus "5 min before jamaat" (on unless switched off).
+            val a = p.getString("remindAdhaan", null) ?: (p.getStringSet("remindAt", null)?.firstOrNull { it.startsWith("a") })
+                ?: when (p.getInt("remindMin", 5)) { 0 -> "a0"; 15 -> "a15"; else -> "a5" }
+            return if (p.getBoolean("remindJamaat", true)) setOf(a, "j5") else setOf(a)
+        }
+        set(v) {
+            p.edit().putString("remindAdhaan", v.firstOrNull { it.startsWith("a") } ?: "a5")
+                .putBoolean("remindJamaat", "j5" in v).apply()
+        }
     /** One of [Reminders.SOUNDS] keys, or "vibrate". */
     var remindSound: String
         get() = p.getString("remindSound", "beep")!!

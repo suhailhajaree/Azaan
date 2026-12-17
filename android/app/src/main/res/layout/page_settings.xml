@@ -131,8 +131,17 @@
             </LinearLayout>
             <TextView style="@style/Help" android:layout_marginTop="0dp" android:text="A notification for each salaah, also on your watch when it shows phone notifications. Works even when auto-play is off." />
             <LinearLayout android:id="@+id/remindBlock" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-                <TextView style="@style/Label" android:text="When · tick any" />
-                <LinearLayout android:id="@+id/remindWhen" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+                <TextView style="@style/Label" android:text="Before the adhaan" />
+                <LinearLayout android:id="@+id/segRemindWhen" style="@style/Seg" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <TextView style="@style/RowText" android:text="Also 5 min before jamaat" />
+                    <Switch android:id="@+id/remindJamaat" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+                </LinearLayout>
                 <TextView style="@style/Label" android:text="Alert · tap to hear it" />
                 <LinearLayout android:id="@+id/remindSounds" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
             </LinearLayout>
@@ -190,7 +199,7 @@
             android:layout_marginTop="26dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.2"
-            android:text="Pocket Masjid 1.8.1 · Backup adhaan: Stanger Jaamia Masjid, used with permission\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
+            android:text="Pocket Masjid 1.8.2 · Backup adhaan: Stanger Jaamia Masjid, used with permission\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
             android:textColor="@color/faint"
             android:textSize="12sp" />
     </LinearLayout>

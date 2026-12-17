@@ -263,9 +263,10 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     override fun onMissedAlert(on: Boolean) { prefs.missedAlert = on; render() }
     override fun onRemind(on: Boolean) { prefs.remind = on; Reminders.schedule(this); render() }
     override fun onRemindAt(key: String, on: Boolean) {
-        val set = if (on) prefs.remindAt + key else prefs.remindAt - key
-        if (set.isEmpty()) return   // keep at least one
-        prefs.remindAt = set; Reminders.schedule(this); render()
+        val cur = prefs.remindAt
+        prefs.remindAt = if (key.startsWith("a")) cur.filterNot { it.startsWith("a") }.toSet() + key   // one adhaan choice
+            else if (on) cur + key else cur - key
+        Reminders.schedule(this); render()
     }
     override fun onRecorded(on: Boolean) {
         prefs.recordedOn = on

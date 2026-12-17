@@ -30,6 +30,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
     private val segMode = Seg(v(R.id.segMode), listOf("ADHAAN" to "Adhaan only", "ALL" to "Everything", "OFF" to "Off")) { cb.onMode(Mode.valueOf(it)) }
     private val segStop = Seg(v(R.id.segStop), listOf("5" to "5 min", "10" to "10 min", "20" to "20 min", "0" to "Until end")) { cb.onMaxMin(it.toInt()) }
     private val segOutput = Seg(v(R.id.segOutput), listOf("AUTO" to "Automatic", "PHONE" to "Phone", "BLUETOOTH" to "Bluetooth")) { cb.onOutput(Output.valueOf(it)) }
+    private val segRemindWhen = Seg(v(R.id.segRemindWhen), listOf("a0" to "On time", "a5" to "5 min", "a15" to "15 min")) { cb.onRemindAt(it, true) }
     private val volSwitch: Switch = v(R.id.volSwitch)
     private val volume: SeekBar = v(R.id.volume)
     private val mute: Switch = v(R.id.mute)
@@ -43,6 +44,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         v<Switch>(R.id.backup).setOnCheckedChangeListener { _, on -> if (!binding) cb.onBackup(on) }
         v<Switch>(R.id.missed).setOnCheckedChangeListener { _, on -> if (!binding) cb.onMissedAlert(on) }
         v<Switch>(R.id.remind).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRemind(on) }
+        v<Switch>(R.id.remindJamaat).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRemindAt("j5", on) }
         v<Switch>(R.id.recorded).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRecorded(on) }
         v<View>(R.id.recordedPick).setOnClickListener { cb.onPickRecording() }
         v<View>(R.id.addFav).setOnClickListener { cb.onAddFav() }
@@ -135,8 +137,8 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         v<Switch>(R.id.missed).isChecked = s.missedAlert
         v<Switch>(R.id.remind).isChecked = s.remind
         v<View>(R.id.remindBlock).visibility = if (s.remind) View.VISIBLE else View.GONE
-        val whenOpts = listOf("a15" to "15 min before the adhaan", "a5" to "5 min before the adhaan", "a0" to "At the adhaan", "j5" to "5 min before jamaat")
-        choices(v(R.id.remindWhen), whenOpts, { it in s.remindAt }) { k -> cb.onRemindAt(k, k !in s.remindAt) }
+        segRemindWhen.select(s.remindAt.firstOrNull { it.startsWith("a") } ?: "a5")
+        v<Switch>(R.id.remindJamaat).isChecked = "j5" in s.remindAt
         sounds(s.remindSound)
         val others = s.favs.filter { it.mount != m.mount }.map { it.short }
         v<TextView>(R.id.backupHelp).text = if (others.isEmpty())
