@@ -387,7 +387,7 @@ class WatchService : Service() {
 
     /** Plays the user's recording if it's 2–15 min after the adhaan and the masjid still isn't live. */
     private fun maybeRecorded(): Boolean {
-        if (prefs.mode != Mode.ADHAAN || !prefs.recordedOn || prefs.recordedUri.isBlank()) return false
+        if (prefs.mode != Mode.ADHAAN || !prefs.recordedOn) return false
         val at = now()
         val w = currentWindow(times(), at, filter()) ?: return false
         val adhaan = w.start.plusMinutes(PRE_MIN.toLong())
@@ -397,7 +397,9 @@ class WatchService : Service() {
             android.media.MediaPlayer().apply {
                 setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                     .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                setDataSource(this@WatchService, android.net.Uri.parse(prefs.recordedUri))
+                // The user's own file, or the built-in adhaan (Stanger Jaamia Masjid, used with permission).
+                val uri = prefs.recordedUri.ifBlank { "android.resource://$packageName/${R.raw.adhaan_jaamia}" }
+                setDataSource(this@WatchService, android.net.Uri.parse(uri))
                 setVolume(if (prefs.muted) 0f else 1f, if (prefs.muted) 0f else 1f)
                 prepare()
             }

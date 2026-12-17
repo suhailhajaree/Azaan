@@ -269,7 +269,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     }
     override fun onRecorded(on: Boolean) {
         prefs.recordedOn = on
-        if (on && prefs.recordedUri.isBlank()) onPickRecording() else render()
+        render()
     }
     override fun onPickRecording() {
         runCatching {
@@ -280,7 +280,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         super.onActivityResult(code, result, data)
         val uri = data?.data
-        if (code != 41 || result != RESULT_OK || uri == null) { if (prefs.recordedUri.isBlank()) prefs.recordedOn = false; render(); return }
+        if (code != 41 || result != RESULT_OK || uri == null) { render(); return }
         runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val name = runCatching {
             contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }

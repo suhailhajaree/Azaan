@@ -137,7 +137,7 @@ class Prefs(ctx: Context) {
 
     // Recorded adhaan, played when the masjid isn't live 2 minutes after the adhaan time
     var recordedOn: Boolean
-        get() = p.getBoolean("recordedOn", false)
+        get() = p.getBoolean("recordedOn", true)   // on by default: a recording is built in
         set(v) = p.edit().putBoolean("recordedOn", v).apply()
     var recordedUri: String
         get() = p.getString("recordedUri", "")!!
