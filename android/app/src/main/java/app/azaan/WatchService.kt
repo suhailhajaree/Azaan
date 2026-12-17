@@ -340,6 +340,7 @@ class WatchService : Service() {
 
     private fun startAudio(index: Int) {
         val l = live ?: return
+        RecPlayer.pause()   // a live broadcast takes over from a recording
         src = index.coerceIn(0, l.urls.size - 1)
         main.removeCallbacks(retryR)
         if (!want) { playStart = System.currentTimeMillis(); retry = 0; if (prefs.setVolume) applySystemVolume() }

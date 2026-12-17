@@ -20,6 +20,9 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     private lateinit var dash: MainUi
     private lateinit var set: SettingsUi
     private lateinit var picker: PickerUi
+    private lateinit var rec: RecordingsUi
+    private var recMount: String? = null
+    private var recName = ""
     private lateinit var tabs: Tabs
     private val handler = Handler(Looper.getMainLooper())
     private val listener: () -> Unit = { render() }
@@ -33,6 +36,9 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         dash = MainUi(findViewById(R.id.root), this)
         set = SettingsUi(findViewById(R.id.sroot), this)
         picker = PickerUi(findViewById(R.id.picker), { overlay(null) }, ::onChosen, { prefs.stars }, prefs::setStar, ::nearMe)
+        rec = RecordingsUi(findViewById(R.id.rroot), ::onRecMasjid) {
+            if (WatchService.instance != null && Bus.state.busy) WatchService.send(this, WatchService.STOP)
+        }
         tabs = Tabs(findViewById(R.id.app)) { render() }
         tabs.select(savedInstanceState?.getInt("tab") ?: 0)
         findViewById<View>(R.id.welcomeStart).setOnClickListener {
@@ -100,7 +106,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         if (id == null) {
             tabs.select(tabs.current)
             currentFocus?.let { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
-        } else listOf(R.id.root, R.id.sroot).forEach { findViewById<View>(it).visibility = View.GONE }
+        } else listOf(R.id.root, R.id.rroot, R.id.sroot).forEach { findViewById<View>(it).visibility = View.GONE }
         render()
     }
 
@@ -131,6 +137,10 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
                 dash.bind(s, state, TimesRepo.today(this, s.current), now(),
                     MainUi.Extras(steps.count { !it.done }, Net.status(this), update))
             }
+            tabs.current == 1 -> {
+                val m = recMount ?: s.current.mount
+                rec.show(m, if (recMount == null) s.current.short else recName)
+            }
             else -> { set.bind(s, steps); set.recorded(prefs.recordedOn, prefs.recordedName) }
         }
     }
@@ -150,8 +160,8 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     // Dashboard
     override fun onMasjid(id: String) { prefs.favs.firstOrNull { it.mount == id }?.let(::select) }
     override fun onSalah(key: String, on: Boolean) { prefs.setEnabled(key, on); changed() }
-    override fun onSettings() = tabs.select(1)
-    override fun onSetup() = tabs.select(1)
+    override fun onSettings() = tabs.select(2)
+    override fun onSetup() = tabs.select(2)
     private var pickFor = "main"
 
     /** Dashboard "Change masjid": tap one in the full list. */
@@ -174,7 +184,19 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         overlay(R.id.picker)
     }
 
+    /** Recordings tab: look at another masjid's recordings (doesn't change your masjid). */
+    private fun onRecMasjid() {
+        pickFor = "rec"
+        picker.open(null, false, "Recordings from…", "Tap a masjid to see its recordings.")
+        overlay(R.id.picker)
+    }
+
     private fun onChosen(e: DirEntry) {
+        if (pickFor == "rec") {
+            recMount = if (e.mount == prefs.current().mount) null else e.mount
+            recName = Masjids.shortName(e.name)
+            overlay(null); return
+        }
         val old = prefs.favs.associateBy { it.mount }
         val picked = old[e.mount] ?: Masjids.fromEntry(e)   // keeps a board link set earlier
         val main = prefs.current()

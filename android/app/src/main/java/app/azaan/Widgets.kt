@@ -53,10 +53,10 @@ object Copy {
 
 /** Bottom tab bar: Dashboard / Settings. */
 class Tabs(private val app: View, private val onChange: (Int) -> Unit) {
-    private val pages = listOf(app.findViewById<View>(R.id.root), app.findViewById(R.id.sroot))
-    private val tabs = listOf(R.id.tabHome, R.id.tabSettings)
-    private val icons = listOf(R.id.tabHomeIcon, R.id.tabSettingsIcon)
-    private val texts = listOf(R.id.tabHomeText, R.id.tabSettingsText)
+    private val pages = listOf(app.findViewById<View>(R.id.root), app.findViewById(R.id.rroot), app.findViewById(R.id.sroot))
+    private val tabs = listOf(R.id.tabHome, R.id.tabRec, R.id.tabSettings)
+    private val icons = listOf(R.id.tabHomeIcon, R.id.tabRecIcon, R.id.tabSettingsIcon)
+    private val texts = listOf(R.id.tabHomeText, R.id.tabRecText, R.id.tabSettingsText)
     var current = 0
         private set
 

@@ -1,0 +1,62 @@
+{
+  "buildFiles": [
+    "/home/user/azaan/android/app/src/main/cpp/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/ggml/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/ggml/src/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/ggml/src/ggml-cpu/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/src/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/home/user/android-sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/home/user/azaan/android/app/.cxx/Release/5to125m6/armeabi-v7a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/home/user/android-sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/home/user/azaan/android/app/.cxx/Release/5to125m6/armeabi-v7a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "whisper::@63d3ec8989aed7458de8": {
+      "artifactName": "whisper",
+      "abi": "armeabi-v7a",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/armeabi-v7a/whisper/src/libwhisper.a",
+      "runtimeFiles": []
+    },
+    "parakeet::@63d3ec8989aed7458de8": {
+      "artifactName": "parakeet",
+      "abi": "armeabi-v7a",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/armeabi-v7a/whisper/src/libparakeet.a",
+      "runtimeFiles": []
+    },
+    "ggml::@1d562b45171badc9bf5f": {
+      "artifactName": "ggml",
+      "abi": "armeabi-v7a",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/armeabi-v7a/whisper/ggml/src/libggml.a",
+      "runtimeFiles": []
+    },
+    "ggml-base::@1d562b45171badc9bf5f": {
+      "artifactName": "ggml-base",
+      "abi": "armeabi-v7a",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/armeabi-v7a/whisper/ggml/src/libggml-base.a",
+      "runtimeFiles": []
+    },
+    "pmwhisper::@6890427a1f51a3e7e1df": {
+      "artifactName": "pmwhisper",
+      "abi": "armeabi-v7a",
+      "output": "/home/user/azaan/android/app/build/intermediates/cxx/Release/5to125m6/obj/armeabi-v7a/libpmwhisper.so",
+      "runtimeFiles": []
+    },
+    "ggml-cpu::@1d562b45171badc9bf5f": {
+      "artifactName": "ggml-cpu",
+      "abi": "armeabi-v7a",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/armeabi-v7a/whisper/ggml/src/libggml-cpu.a",
+      "runtimeFiles": []
+    }
+  }
+}

@@ -11,6 +11,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
         <include layout="@layout/page_dashboard" />
+        <include layout="@layout/page_recordings" />
         <include layout="@layout/page_settings" />
         <include layout="@layout/page_picker" />
         <include layout="@layout/page_welcome" />
@@ -27,6 +28,10 @@
         <LinearLayout android:id="@+id/tabHome" style="@style/Tab">
             <ImageView android:id="@+id/tabHomeIcon" style="@style/TabIcon" android:src="@drawable/ic_home" />
             <TextView android:id="@+id/tabHomeText" style="@style/TabText" android:text="Dashboard" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/tabRec" style="@style/Tab">
+            <ImageView android:id="@+id/tabRecIcon" style="@style/TabIcon" android:src="@drawable/ic_library" />
+            <TextView android:id="@+id/tabRecText" style="@style/TabText" android:text="Recordings" />
         </LinearLayout>
         <LinearLayout android:id="@+id/tabSettings" style="@style/Tab">
             <ImageView android:id="@+id/tabSettingsIcon" style="@style/TabIcon" android:src="@drawable/ic_settings" />

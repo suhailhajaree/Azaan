@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rroot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
+        android:paddingTop="10dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Recordings"
+                android:textColor="@color/ink"
+                android:textSize="24sp"
+                android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:id="@+id/recMasjid"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:maxWidth="190dp"
+                android:background="@drawable/bg_chip"
+                android:drawableEnd="@drawable/ic_expand"
+                android:drawablePadding="4dp"
+                android:drawableTint="@color/gold"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:paddingLeft="14dp"
+                android:paddingRight="8dp"
+                android:singleLine="true"
+                android:textColor="@color/gold"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/recSearch"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_input"
+            android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="10dp"
+            android:drawableTint="@color/muted"
+            android:hint="Search: Fajr, 28 Nov, Friday…"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:singleLine="true"
+            android:textColor="@color/ink"
+            android:textColorHint="@color/faint"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:clipToPadding="false"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
+        android:scrollbars="none">
+        <LinearLayout
+            android:id="@+id/recChips"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:id="@+id/recSmart"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="18dp"
+        android:layout_marginRight="18dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_rec"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingLeft="14dp"
+        android:visibility="gone">
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_sparkle"
+            android:tint="@color/gold" />
+        <TextView
+            android:id="@+id/recSmartText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:lineSpacingMultiplier="1.15"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+        <ImageView
+            android:id="@+id/recSmartClose"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_round"
+            android:contentDescription="Not now"
+            android:padding="13dp"
+            android:src="@drawable/ic_close"
+            android:tint="@color/faint" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <ListView
+            android:id="@+id/recList"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="8dp"
+            android:paddingBottom="16dp"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:scrollbarStyle="outsideOverlay"
+            android:listSelector="@android:color/transparent" />
+        <TextView
+            android:id="@+id/recEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:lineSpacingMultiplier="1.2"
+            android:padding="32dp"
+            android:textColor="@color/muted"
+            android:textSize="15sp" />
+    </FrameLayout>
+
+    <!-- Now playing -->
+    <LinearLayout
+        android:id="@+id/recPlayer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="12dp"
+        android:layout_marginRight="12dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_card"
+        android:elevation="6dp"
+        android:orientation="vertical"
+        android:paddingLeft="16dp"
+        android:paddingRight="8dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/recNowTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/ink"
+                    android:textSize="16sp"
+                    android:fontFamily="sans-serif-medium" />
+                <TextView
+                    android:id="@+id/recNowSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+            <ImageView
+                android:id="@+id/recNowClose"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_round"
+                android:contentDescription="Close player"
+                android:padding="12dp"
+                android:src="@drawable/ic_close"
+                android:tint="@color/muted" />
+        </LinearLayout>
+        <SeekBar
+            android:id="@+id/recSeek"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:layout_marginLeft="-8dp"
+            android:progressBackgroundTint="@color/stroke"
+            android:progressTint="@color/gold"
+            android:thumbTint="@color/gold" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/recPos"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/muted"
+                android:textSize="13sp"
+                android:fontFeatureSettings="tnum" />
+            <ImageView
+                android:id="@+id/recBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_round"
+                android:contentDescription="Back 15 seconds"
+                android:padding="11dp"
+                android:src="@drawable/ic_back15"
+                android:tint="@color/ink" />
+            <ImageView
+                android:id="@+id/recToggle"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginLeft="14dp"
+                android:layout_marginRight="14dp"
+                android:background="@drawable/bg_playbtn"
+                android:contentDescription="Play or pause"
+                android:padding="13dp"
+                android:src="@drawable/ic_pause"
+                android:tint="@color/goldInk" />
+            <ImageView
+                android:id="@+id/recFwd"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_round"
+                android:contentDescription="Forward 15 seconds"
+                android:padding="11dp"
+                android:src="@drawable/ic_fwd15"
+                android:tint="@color/ink" />
+            <TextView
+                android:id="@+id/recDur"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:paddingRight="8dp"
+                android:textColor="@color/muted"
+                android:textSize="13sp"
+                android:fontFeatureSettings="tnum" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

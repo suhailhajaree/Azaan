@@ -11,8 +11,10 @@ android {
         applicationId = "app.azaan.player"
         minSdk = 26
         targetSdk = 34
-        versionCode = 15
-        versionName = "1.8.4"
+        versionCode = 16
+        versionName = "1.9"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        externalNativeBuild { cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static") } }
     }
     signingConfigs {
         create("release") {
@@ -35,6 +37,8 @@ android {
                 signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
+    ndkVersion = "27.2.12479018"
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

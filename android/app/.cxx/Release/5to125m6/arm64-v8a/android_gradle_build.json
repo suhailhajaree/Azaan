@@ -1,0 +1,75 @@
+{
+  "buildFiles": [
+    "/home/user/azaan/android/app/src/main/cpp/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/ggml/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/ggml/src/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/ggml/src/ggml-cpu/CMakeLists.txt",
+    "/home/user/azaan/native/whisper.cpp/src/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/home/user/android-sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/home/user/azaan/android/app/.cxx/Release/5to125m6/arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/home/user/android-sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/home/user/azaan/android/app/.cxx/Release/5to125m6/arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "ggml::@1d562b45171badc9bf5f": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "ggml",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/arm64-v8a/whisper/ggml/src/libggml.a"
+    },
+    "ggml-base::@1d562b45171badc9bf5f": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "ggml-base",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/arm64-v8a/whisper/ggml/src/libggml-base.a"
+    },
+    "ggml-cpu::@1d562b45171badc9bf5f": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "ggml-cpu",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/arm64-v8a/whisper/ggml/src/libggml-cpu.a"
+    },
+    "parakeet::@63d3ec8989aed7458de8": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "parakeet",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/arm64-v8a/whisper/src/libparakeet.a"
+    },
+    "pmwhisper::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "pmwhisper",
+      "output": "/home/user/azaan/android/app/build/intermediates/cxx/Release/5to125m6/obj/arm64-v8a/libpmwhisper.so",
+      "runtimeFiles": []
+    },
+    "whisper::@63d3ec8989aed7458de8": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "whisper",
+      "output": "/home/user/azaan/android/app/.cxx/Release/5to125m6/arm64-v8a/whisper/src/libwhisper.a"
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "/home/user/android-sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang.lld",
+      "cppCompilerExecutable": "/home/user/android-sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++.lld"
+    }
+  },
+  "cFileExtensions": [
+    "c"
+  ],
+  "cppFileExtensions": [
+    "cpp"
+  ]
+}

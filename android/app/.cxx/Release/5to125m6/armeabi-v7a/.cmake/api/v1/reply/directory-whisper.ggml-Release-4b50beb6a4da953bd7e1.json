@@ -1,0 +1,107 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"install"
+		],
+		"files" : 
+		[
+			"/home/user/azaan/native/whisper.cpp/ggml/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 349,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 350,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 414,
+				"parent" : 0
+			}
+		]
+	},
+	"installers" : 
+	[
+		{
+			"backtrace" : 1,
+			"component" : "Unspecified",
+			"destination" : "lib",
+			"paths" : 
+			[
+				"whisper/ggml/src/libggml.a"
+			],
+			"targetId" : "ggml::@1d562b45171badc9bf5f",
+			"targetIndex" : 0,
+			"type" : "target"
+		},
+		{
+			"backtrace" : 1,
+			"component" : "Unspecified",
+			"destination" : "include",
+			"paths" : 
+			[
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-cpu.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-alloc.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-backend.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-blas.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-cann.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-cpp.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-cuda.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-opt.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-metal.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-rpc.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-virtgpu.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-sycl.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-vulkan.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-webgpu.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-zendnn.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/ggml-openvino.h",
+				"/home/user/azaan/native/whisper.cpp/ggml/include/gguf.h"
+			],
+			"type" : "file"
+		},
+		{
+			"backtrace" : 2,
+			"component" : "Unspecified",
+			"destination" : "lib",
+			"paths" : 
+			[
+				"whisper/ggml/src/libggml-base.a"
+			],
+			"targetId" : "ggml-base::@1d562b45171badc9bf5f",
+			"targetIndex" : 1,
+			"type" : "target"
+		},
+		{
+			"backtrace" : 3,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/ggml",
+			"paths" : 
+			[
+				"/home/user/azaan/android/app/.cxx/Release/5to125m6/armeabi-v7a/whisper/ggml/ggml-config.cmake",
+				"/home/user/azaan/android/app/.cxx/Release/5to125m6/armeabi-v7a/whisper/ggml/ggml-config-version.cmake"
+			],
+			"type" : "file"
+		}
+	],
+	"paths" : 
+	{
+		"build" : "whisper/ggml",
+		"source" : "/home/user/azaan/native/whisper.cpp/ggml"
+	}
+}

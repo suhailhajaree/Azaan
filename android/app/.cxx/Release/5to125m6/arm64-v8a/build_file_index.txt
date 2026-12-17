@@ -1,0 +1,6 @@
+/home/user/azaan/android/app/src/main/cpp/CMakeLists.txt
+/home/user/azaan/native/whisper.cpp/CMakeLists.txt
+/home/user/azaan/native/whisper.cpp/ggml/CMakeLists.txt
+/home/user/azaan/native/whisper.cpp/ggml/src/CMakeLists.txt
+/home/user/azaan/native/whisper.cpp/ggml/src/ggml-cpu/CMakeLists.txt
+/home/user/azaan/native/whisper.cpp/src/CMakeLists.txt

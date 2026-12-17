@@ -56,7 +56,21 @@ class ScreenshotTest {
     @Test fun dashboardBackup() = app(0, EngineState(Phase.PLAYING, "Playing live",
         "Stanger Jamia Masjid · backup, Noor isn't live"), base.copy(mode = Mode.ALL), 0)
 
-    @Test fun settingsTop() = app(1, EngineState.OFF, base, 2)
+    @Test fun settingsTop() = app(2, EngineState.OFF, base, 2)
+    @Test fun recordings() {
+        val app = paparazzi.inflate<View>(R.layout.activity_main)
+        Tabs(app) {}.select(1)
+        val t = LocalDate.now(ZONE)
+        fun r(d: Long, h: Int, m: Int, secs: Int) = Rec("stangermasjid", "https://x/stangermasjid-20261216-Wed-$d$h$m.mp3",
+            ZonedDateTime.of(t.minusDays(d), LocalTime.of(h, m), ZONE), secs * 6000L)
+        val recs = listOf(r(0, 13, 0, 248), r(0, 13, 17, 405), r(0, 4, 0, 301), r(0, 4, 20, 557), r(1, 19, 45, 2460), r(1, 18, 54, 190))
+        val labels = mapOf(recs[0].id to Label("adhaan", "Dhuhr Adhaan", lang = "ar"), recs[1].id to Label("salaah", "Dhuhr Salaah"),
+            recs[2].id to Label("adhaan", "Fajr Adhaan"), recs[3].id to Label("salaah", "Fajr Salaah"),
+            recs[4].id to Label("talk", "Talk", "Today we will speak about patience, and how the Prophet ﷺ remained patient in the most difficult times…", "ur"))
+        RecordingsUi(app.findViewById(R.id.rroot), {}, {}).preview("Stanger Jaamia", recs, labels)
+        paparazzi.snapshot(app)
+    }
+
     @Test fun settingsAll() {
         val root = paparazzi.inflate<View>(R.layout.page_settings)
         SettingsUi(root, setCb).bind(base, steps)
