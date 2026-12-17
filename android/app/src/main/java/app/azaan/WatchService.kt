@@ -234,6 +234,10 @@ class WatchService : Service() {
         val (b, bak) = backups.firstOrNull { it.first.mount == cur0?.mount && it.second != null }
             ?: backups.firstOrNull { it.second != null } ?: (null to null)
         if (own != null) heardOwn = true
+        if (recorded != null) {
+            if (own == null && bak == null) return   // the recording keeps playing
+            stopRecorded()                           // the masjid came on: switch to it below
+        } else if (!want && own == null && bak == null && maybeRecorded()) return
         if (skipKey != null && skipKey != own?.key && skipKey != bak?.key) skipKey = null // that broadcast ended
 
         if (want) {
@@ -376,7 +380,40 @@ class WatchService : Service() {
         player = null
     }
 
+    // ---------------- recorded adhaan (backup when the masjid is late) ----------------
+
+    private var recorded: android.media.MediaPlayer? = null
+    private var recordedKey: String? = null
+
+    /** Plays the user's recording if it's 2–15 min after the adhaan and the masjid still isn't live. */
+    private fun maybeRecorded(): Boolean {
+        if (prefs.mode != Mode.ADHAAN || !prefs.recordedOn || prefs.recordedUri.isBlank()) return false
+        val at = now()
+        val w = currentWindow(times(), at, filter()) ?: return false
+        val adhaan = w.start.plusMinutes(PRE_MIN.toLong())
+        if (w.key == recordedKey || at.isBefore(adhaan.plusMinutes(2)) || at.isAfter(adhaan.plusMinutes(15))) return false
+        recordedKey = w.key
+        val mp = runCatching {
+            android.media.MediaPlayer().apply {
+                setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                setDataSource(this@WatchService, android.net.Uri.parse(prefs.recordedUri))
+                setVolume(if (prefs.muted) 0f else 1f, if (prefs.muted) 0f else 1f)
+                prepare()
+            }
+        }.getOrNull() ?: return false
+        if (prefs.setVolume) applySystemVolume()
+        recorded = mp
+        mp.setOnCompletionListener { stopRecorded(); post(EngineState(Phase.WAITING, "Recorded adhaan finished", "${masjid().short} will play if it goes live")) }
+        mp.start()
+        post(EngineState(Phase.PLAYING, "Recorded adhaan", "${masjid().short} isn't live yet, so your recording is playing"))
+        return true
+    }
+
+    private fun stopRecorded() { recorded?.let { runCatching { it.stop() }; it.release() }; recorded = null }
+
     private fun stopAudio() {
+        stopRecorded()
         want = false; manual = false; retryPending = false
         main.removeCallbacks(retryR)
         releasePlayer()
@@ -506,6 +543,7 @@ class WatchService : Service() {
     }
 
     override fun onDestroy() {
+        stopRecorded()
         dead = true
         instance = null
         main.removeCallbacksAndMessages(null)

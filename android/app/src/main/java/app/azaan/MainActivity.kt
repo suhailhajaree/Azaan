@@ -32,7 +32,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         prefs = Prefs(this)
         dash = MainUi(findViewById(R.id.root), this)
         set = SettingsUi(findViewById(R.id.sroot), this)
-        picker = PickerUi(findViewById(R.id.picker), { overlay(null) }, ::onChosen, { prefs.stars }, prefs::setStar)
+        picker = PickerUi(findViewById(R.id.picker), { overlay(null) }, ::onChosen, { prefs.stars }, prefs::setStar, ::nearMe)
         tabs = Tabs(findViewById(R.id.app)) { render() }
         tabs.select(savedInstanceState?.getInt("tab") ?: 0)
         findViewById<View>(R.id.welcomeStart).setOnClickListener {
@@ -58,7 +58,31 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     // Coming back from a system settings screen: show the new setup state.
     override fun onResume() { super.onResume(); render() }
 
-    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) = render()
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
+        if (code == 52) {
+            if (results.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) nearMe()
+            else Toast.makeText(this, "Allow location to see masjids near you. Search still works without it.", Toast.LENGTH_LONG).show()
+        }
+        render()
+    }
+
+    /** Rough position (city level is enough for a 15 km radius); only asked when "Near me" is tapped. */
+    private fun nearMe() {
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), 52); return
+        }
+        val lm = getSystemService(android.location.LocationManager::class.java)
+        @Suppress("MissingPermission")
+        val last = lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        if (last != null && System.currentTimeMillis() - last.time < 30 * 60_000L) { picker.setHere(last.latitude to last.longitude); return }
+        Toast.makeText(this, "Finding your location…", Toast.LENGTH_SHORT).show()
+        val provider = if (lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)) android.location.LocationManager.NETWORK_PROVIDER
+            else android.location.LocationManager.PASSIVE_PROVIDER
+        @Suppress("MissingPermission", "DEPRECATION")
+        runCatching {
+            lm.requestSingleUpdate(provider, { loc -> picker.setHere(loc.latitude to loc.longitude) }, mainLooper)
+        }.onFailure { last?.let { picker.setHere(it.latitude to it.longitude) } ?: Toast.makeText(this, "Couldn't find your location. Turn on Location and try again.", Toast.LENGTH_LONG).show() }
+    }
 
     override fun onStop() {
         Bus.unlisten(listener)
@@ -107,7 +131,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
                 dash.bind(s, state, TimesRepo.today(this, s.current), now(),
                     MainUi.Extras(steps.count { !it.done }, Net.status(this), update))
             }
-            else -> set.bind(s, steps)
+            else -> { set.bind(s, steps); set.recorded(prefs.recordedOn, prefs.recordedName) }
         }
     }
 
@@ -238,6 +262,31 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     override fun onBackup(on: Boolean) { prefs.backup = on; changed() }
     override fun onMissedAlert(on: Boolean) { prefs.missedAlert = on; render() }
     override fun onRemind(on: Boolean) { prefs.remind = on; Reminders.schedule(this); render() }
-    override fun onRemindMin(min: Int) { prefs.remindMin = min; Reminders.schedule(this); render() }
+    override fun onRemindAt(key: String, on: Boolean) {
+        val set = if (on) prefs.remindAt + key else prefs.remindAt - key
+        if (set.isEmpty()) return   // keep at least one
+        prefs.remindAt = set; Reminders.schedule(this); render()
+    }
+    override fun onRecorded(on: Boolean) {
+        prefs.recordedOn = on
+        if (on && prefs.recordedUri.isBlank()) onPickRecording() else render()
+    }
+    override fun onPickRecording() {
+        runCatching {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), 41)
+        }.onFailure { Toast.makeText(this, "No file picker found on this phone.", Toast.LENGTH_LONG).show() }
+    }
+    @Deprecated("Simple one-off file pick")
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        super.onActivityResult(code, result, data)
+        val uri = data?.data
+        if (code != 41 || result != RESULT_OK || uri == null) { if (prefs.recordedUri.isBlank()) prefs.recordedOn = false; render(); return }
+        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        val name = runCatching {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull() ?: "Recording"
+        prefs.recordedUri = uri.toString(); prefs.recordedName = name; prefs.recordedOn = true
+        render()
+    }
     override fun onRemindSound(key: String) { prefs.remindSound = key; Reminders.preview(this, key); render() }
 }

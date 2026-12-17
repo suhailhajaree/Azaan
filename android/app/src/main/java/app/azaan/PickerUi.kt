@@ -27,7 +27,10 @@ class PickerUi(
     private val onChosen: (DirEntry) -> Unit,
     private val stars: () -> Set<String>,
     private val onStar: (String, Boolean) -> Unit,
+    private val onNearMe: () -> Unit = {},
 ) {
+    private var here: Pair<Double, Double>? = null   // "Near me" is on when set
+    private val RADIUS_KM = 15.0
     private val ctx = root.context
     private val dp = ctx.resources.displayMetrics.density
     private fun c(id: Int) = ctx.getColor(id)
@@ -36,7 +39,7 @@ class PickerUi(
     private val search: EditText = v(R.id.search)
     private val count: TextView = v(R.id.pickerCount)
     private val done: TextView = v(R.id.pickerDone)
-    private var type: String? = "Masjid"
+    private var type: String? = null
     private var firstRun = false
     private var selected: DirEntry? = null
     private val io = Executors.newSingleThreadExecutor()
@@ -65,9 +68,10 @@ class PickerUi(
     }
 
     init {
-        Seg(v(R.id.segType), listOf("Masjid" to "Masjids", "Aalim" to "Ulema", "Institution" to "Other")) {
-            type = it; filter()
-        }.select("Masjid")
+        Seg(v(R.id.segType), listOf("" to "All", "Masjid" to "Masjids", "Aalim" to "Ulema", "Institution" to "Other")) {
+            type = it.ifBlank { null }; filter()
+        }.select("")
+        v<View>(R.id.nearMe).setOnClickListener { if (here != null) setHere(null) else onNearMe() }
         v<View>(R.id.pickerBack).setOnClickListener { onBack() }
         search.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) = filter()
@@ -92,8 +96,9 @@ class PickerUi(
         (texts.getChildAt(0) as TextView).apply {
             text = tidy(e.name); setTextColor(c(if (picked) R.color.gold else R.color.ink))
         }
+        val dist = here?.let { (la, lo) -> e.km(la, lo) }?.let { if (it < 10) "%.1f km · ".format(it) else "%.0f km · ".format(it) } ?: ""
         (texts.getChildAt(1) as TextView).text =
-            (if (picked) "Selected · " else "") + e.location.ifBlank { typeLabel(e.type) }
+            (if (picked) "Selected · " else "") + dist + e.location.ifBlank { typeLabel(e.type) }
         (row.getChildAt(1) as TextView).visibility = if (e.mount in Bus.liveMounts) View.VISIBLE else View.GONE
         (row.getChildAt(2) as ImageView).apply {
             setImageResource(if (item.fav) R.drawable.ic_star else R.drawable.ic_star_outline)
@@ -162,23 +167,37 @@ class PickerUi(
         }
     }
 
+    /** Turns "Near me" on with the phone's position, or off with null. */
+    fun setHere(p: Pair<Double, Double>?) {
+        here = p
+        v<TextView>(R.id.nearMe).apply {
+            text = if (p == null) "📍  Near me" else "📍  Within ${RADIUS_KM.toInt()} km  ✕"
+            setTextColor(c(if (p == null) R.color.gold else R.color.goldInk))
+            setBackgroundResource(if (p == null) R.drawable.bg_chip else R.drawable.bg_pill)
+        }
+        filter()
+    }
+
     private fun filter() {
         val all = Directory.all(ctx)
         val q = search.text.toString()
         val stars = stars()
-        val order = compareByDescending<DirEntry> { it.mount in Bus.liveMounts }.thenBy { it.name.lowercase() }
-        val favs = Directory.search(all, q, null).filter { it.mount in stars }.sortedWith(order)
-        val rest = Directory.search(all, q, type).filter { it.mount !in stars }.sortedWith(order)
+        val h = here
+        val order = if (h != null) compareBy<DirEntry> { it.km(h.first, h.second) ?: 1e9 }
+            else compareByDescending<DirEntry> { it.mount in Bus.liveMounts }.thenBy { it.name.lowercase() }
+        val near: (DirEntry) -> Boolean = { e -> h == null || (e.km(h.first, h.second) ?: 1e9) <= RADIUS_KM }
+        val favs = Directory.search(all, q, null).filter { it.mount in stars && near(it) }.sortedWith(order)
+        val rest = Directory.search(all, q, type).filter { it.mount !in stars && near(it) }.sortedWith(order)
         items = buildList {
             if (favs.isNotEmpty()) {
                 add(Item.Head("★  FAVOURITES"))
                 favs.forEach { add(Item.Row(it, true)) }
-                add(Item.Head(when (type) { "Aalim" -> "ALL ULEMA"; "Institution" -> "ALL OTHERS"; else -> "ALL MASJIDS" }))
+                add(Item.Head(if (h != null) "NEAR YOU" else when (type) { "Masjid" -> "ALL MASJIDS"; "Aalim" -> "ALL ULEMA"; "Institution" -> "ALL OTHERS"; else -> "ALL" }))
             }
             rest.forEach { add(Item.Row(it, false)) }
         }
         val live = (favs + rest).count { it.mount in Bus.liveMounts }
-        count.text = "${favs.size + rest.size} found" + (if (live > 0) " · $live live now" else "") +
+        count.text = (if (h != null && favs.isEmpty() && rest.isEmpty()) "Nothing within ${RADIUS_KM.toInt()} km. " else "") + "${favs.size + rest.size} found" + (if (live > 0) " · $live live now" else "") +
             if (favs.isEmpty() && q.isBlank()) " · tap ☆ to add a favourite" else ""
         adapter.notifyDataSetChanged()
     }

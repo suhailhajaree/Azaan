@@ -17,7 +17,8 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         fun onSalah(key: String, on: Boolean); fun onSalahVol(key: String, pct: Int)
         fun onBackup(on: Boolean); fun onMissedAlert(on: Boolean)
         fun onStep(key: String); fun onSamsungDone()
-        fun onRemind(on: Boolean); fun onRemindMin(min: Int); fun onRemindSound(key: String)
+        fun onRemind(on: Boolean); fun onRemindAt(key: String, on: Boolean); fun onRemindSound(key: String)
+        fun onRecorded(on: Boolean); fun onPickRecording()
         fun onAddFav(); fun onRemoveFav(mount: String); fun onTimesLink(m: Masjid)
     }
 
@@ -29,7 +30,6 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
     private val segMode = Seg(v(R.id.segMode), listOf("ADHAAN" to "Adhaan only", "ALL" to "Everything", "OFF" to "Off")) { cb.onMode(Mode.valueOf(it)) }
     private val segStop = Seg(v(R.id.segStop), listOf("5" to "5 min", "10" to "10 min", "20" to "20 min", "0" to "Until end")) { cb.onMaxMin(it.toInt()) }
     private val segOutput = Seg(v(R.id.segOutput), listOf("AUTO" to "Automatic", "PHONE" to "Phone", "BLUETOOTH" to "Bluetooth")) { cb.onOutput(Output.valueOf(it)) }
-    private val segRemindWhen = Seg(v(R.id.segRemindWhen), listOf("0" to "On time", "5" to "5 min", "15" to "15 min")) { cb.onRemindMin(it.toInt()) }
     private val volSwitch: Switch = v(R.id.volSwitch)
     private val volume: SeekBar = v(R.id.volume)
     private val mute: Switch = v(R.id.mute)
@@ -43,6 +43,8 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         v<Switch>(R.id.backup).setOnCheckedChangeListener { _, on -> if (!binding) cb.onBackup(on) }
         v<Switch>(R.id.missed).setOnCheckedChangeListener { _, on -> if (!binding) cb.onMissedAlert(on) }
         v<Switch>(R.id.remind).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRemind(on) }
+        v<Switch>(R.id.recorded).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRecorded(on) }
+        v<View>(R.id.recordedPick).setOnClickListener { cb.onPickRecording() }
         v<View>(R.id.addFav).setOnClickListener { cb.onAddFav() }
         volSwitch.setOnCheckedChangeListener { _, on -> if (!binding) cb.onSetVolume(on) }
         mute.setOnCheckedChangeListener { _, on -> if (!binding) cb.onMute(on) }
@@ -133,7 +135,8 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         v<Switch>(R.id.missed).isChecked = s.missedAlert
         v<Switch>(R.id.remind).isChecked = s.remind
         v<View>(R.id.remindBlock).visibility = if (s.remind) View.VISIBLE else View.GONE
-        segRemindWhen.select(s.remindMin.toString())
+        val whenOpts = listOf("a15" to "15 min before the adhaan", "a5" to "5 min before the adhaan", "a0" to "At the adhaan", "j5" to "5 min before jamaat")
+        choices(v(R.id.remindWhen), whenOpts, { it in s.remindAt }) { k -> cb.onRemindAt(k, k !in s.remindAt) }
         sounds(s.remindSound)
         val others = s.favs.filter { it.mount != m.mount }.map { it.short }
         v<TextView>(R.id.backupHelp).text = if (others.isEmpty())
@@ -143,12 +146,27 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         binding = false
     }
 
+    /** Recorded adhaan row: [name] of the chosen file, or blank. */
+    fun recorded(on: Boolean, name: String) {
+        binding = true
+        v<Switch>(R.id.recorded).isChecked = on
+        binding = false
+        v<TextView>(R.id.recordedHelp).text = "If the masjid isn't live 2 minutes after the adhaan time, play a recording from your phone. " +
+            "Switches to the masjid as soon as it comes on."
+        v<TextView>(R.id.recordedPick).text = if (name.isBlank()) "Choose a recording" else "♪ $name · change"
+        v<View>(R.id.recordedPick).visibility = if (on) View.VISIBLE else View.GONE
+    }
+
     private fun sounds(sel: String) {
-        val box: LinearLayout = v(R.id.remindSounds)
-        box.removeAllViews()
         val opts = Reminders.SOUNDS.map { (k, v) -> k to v.first } + ("vibrate" to "Vibrate only")
+        choices(v(R.id.remindSounds), opts, { it == sel }) { cb.onRemindSound(it) }
+    }
+
+    /** Tick rows (one or several can be on). */
+    private fun choices(box: LinearLayout, opts: List<Pair<String, String>>, isOn: (String) -> Boolean, tap: (String) -> Unit) {
+        box.removeAllViews()
         opts.forEach { (key, label) ->
-            val on = key == sel
+            val on = isOn(key)
             box.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = (48 * dp).toInt(); setBackgroundResource(R.drawable.bg_rowclick)
@@ -162,7 +180,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
                     setPadding((12 * dp).toInt(), 0, 0, 0)
                 })
                 contentDescription = label + if (on) ", selected" else ""
-                setOnClickListener { cb.onRemindSound(key) }
+                setOnClickListener { tap(key) }
             })
         }
     }

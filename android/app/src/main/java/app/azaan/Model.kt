@@ -63,7 +63,7 @@ data class Settings(
     val missedAlert: Boolean = true,
     val favs: List<Masjid> = Masjids.defaults,
     val remind: Boolean = false,
-    val remindMin: Int = 5,
+    val remindAt: Set<String> = setOf("a5"),
     val remindSound: String = "beep",
 ) {
     val current get() = favs.firstOrNull { it.mount == masjid } ?: favs.first()
@@ -126,13 +126,25 @@ class Prefs(ctx: Context) {
     var remind: Boolean
         get() = p.getBoolean("remind", false)
         set(v) = p.edit().putBoolean("remind", v).apply()
-    var remindMin: Int
-        get() = p.getInt("remindMin", 5)
-        set(v) = p.edit().putInt("remindMin", v).apply()
+    /** Which moments to remind: a15, a5, a0 (before/at the adhaan), j5 (5 min before jamaat). */
+    var remindAt: Set<String>
+        get() = p.getStringSet("remindAt", null) ?: setOf(when (p.getInt("remindMin", 5)) { 0 -> "a0"; 15 -> "a15"; else -> "a5" })
+        set(v) = p.edit().putStringSet("remindAt", v).apply()
     /** One of [Reminders.SOUNDS] keys, or "vibrate". */
     var remindSound: String
         get() = p.getString("remindSound", "beep")!!
         set(v) = p.edit().putString("remindSound", v).apply()
+
+    // Recorded adhaan, played when the masjid isn't live 2 minutes after the adhaan time
+    var recordedOn: Boolean
+        get() = p.getBoolean("recordedOn", false)
+        set(v) = p.edit().putBoolean("recordedOn", v).apply()
+    var recordedUri: String
+        get() = p.getString("recordedUri", "")!!
+        set(v) = p.edit().putString("recordedUri", v).apply()
+    var recordedName: String
+        get() = p.getString("recordedName", "")!!
+        set(v) = p.edit().putString("recordedName", v).apply()
 
     var missedAlert: Boolean
         get() = p.getBoolean("missedAlert", true)
@@ -180,7 +192,7 @@ class Prefs(ctx: Context) {
 
     fun settings() = Settings(masjid, mode, maxMin, output, setVolume, volumePct, muted,
         SALAH_KEYS.associateWith { enabled(it) }, SALAH_KEYS.associateWith { vol(it) }, backup, missedAlert, favs,
-        remind, remindMin, remindSound)
+        remind, remindAt, remindSound)
 
     init {
         // 1.3/1.4 kept up to four masjids: they become favourites; one masjid plus one backup stay selected.

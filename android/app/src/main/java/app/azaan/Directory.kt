@@ -6,7 +6,15 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
 
-data class DirEntry(val name: String, val mount: String, val type: String, val location: String) {
+data class DirEntry(val name: String, val mount: String, val type: String, val location: String,
+                    val lat: Double? = null, val lng: Double? = null) {
+    /** Distance in km to a point, or null when Livemasjid has no position for this stream. */
+    fun km(la: Double, lo: Double): Double? {
+        val a = lat ?: return null; val b = lng ?: return null
+        val r = Math.toRadians(1.0)
+        val h = Math.sin((a - la) * r / 2).let { it * it } + Math.cos(a * r) * Math.cos(la * r) * Math.sin((b - lo) * r / 2).let { it * it }
+        return 6371 * 2 * Math.asin(Math.sqrt(h))
+    }
     /** Lower-case text used for searching. */
     val hay = "$name $location $mount".lowercase()
 }
@@ -35,7 +43,9 @@ object Directory {
             runCatching {
                 val list = parse(TimesRepo.get(URL, 20_000))
                 if (list.size > 50) { // sanity check before replacing the list
-                    f.writeText(toJson(list)); cache = list; Bus.notifyAll()
+                    val pos = all(ctx).associateBy { it.mount }   // the home page has no positions: keep the ones we have
+                    val merged = list.map { e -> pos[e.mount]?.let { e.copy(lat = it.lat, lng = it.lng) } ?: e }
+                    f.writeText(toJson(merged)); cache = merged; Bus.notifyAll()
                 }
             }
         }
@@ -61,8 +71,10 @@ object Directory {
         .replace("&lt;", "<").replace("&gt;", ">")
 
     fun fromJson(raw: String): List<DirEntry> = JSONArray(raw).let { a ->
-        (0 until a.length()).map { a.getJSONObject(it).let { o -> DirEntry(o.getString("n"), o.getString("m"), o.getString("t"), o.optString("l")) } }
+        (0 until a.length()).map { a.getJSONObject(it).let { o -> DirEntry(o.getString("n"), o.getString("m"), o.getString("t"), o.optString("l"),
+            if (o.has("a")) o.getDouble("a") else null, if (o.has("o")) o.getDouble("o") else null) } }
     }
 
-    fun toJson(list: List<DirEntry>) = JSONArray(list.map { JSONObject().put("n", it.name).put("m", it.mount).put("t", it.type).put("l", it.location) }).toString()
+    fun toJson(list: List<DirEntry>) = JSONArray(list.map { JSONObject().put("n", it.name).put("m", it.mount).put("t", it.type).put("l", it.location)
+        .apply { it.lat?.let { v -> put("a", v) }; it.lng?.let { v -> put("o", v) } } }).toString()
 }
