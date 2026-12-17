@@ -101,6 +101,12 @@ class PickerUi(
             (if (picked) "Selected · " else "") + dist + e.location.ifBlank { typeLabel(e.type) }
         (row.getChildAt(1) as TextView).visibility = if (e.mount in Bus.liveMounts) View.VISIBLE else View.GONE
         (row.getChildAt(2) as ImageView).apply {
+            val can = e.lat != null || e.location.isNotBlank()
+            visibility = if (can) View.VISIBLE else View.GONE
+            contentDescription = "Directions to ${tidy(e.name)}"
+            setOnClickListener { directions(e) }
+        }
+        (row.getChildAt(3) as ImageView).apply {
             setImageResource(if (item.fav) R.drawable.ic_star else R.drawable.ic_star_outline)
             imageTintList = ColorStateList.valueOf(c(if (item.fav) R.color.gold else R.color.faint))
             contentDescription = if (item.fav) "Remove ${tidy(e.name)} from favourites" else "Add ${tidy(e.name)} to favourites"
@@ -108,6 +114,13 @@ class PickerUi(
         }
         row.contentDescription = tidy(e.name) + if (picked) ", selected" else ""
         return row
+    }
+
+    /** Opens Google Maps (or any maps app) with directions to the masjid. */
+    private fun directions(e: DirEntry) {
+        val dest = if (e.lat != null && e.lng != null) "${e.lat},${e.lng}" else e.location
+        val uri = android.net.Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + android.net.Uri.encode(dest) + "&travelmode=driving")
+        runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     private fun updateDone() {
@@ -139,8 +152,15 @@ class PickerUi(
         addView(TextView(ctx).apply {
             text = "● Live"; textSize = 13f; typeface = MEDIUM; setTextColor(c(R.color.live)); setPadding(px(10), 0, 0, 0)
         })
+        addView(ImageView(ctx).apply {   // directions
+            layoutParams = LinearLayout.LayoutParams(px(44), px(48)).apply { marginStart = px(4) }
+            setPadding(px(10), px(12), px(10), px(12))
+            setBackgroundResource(R.drawable.bg_round)
+            setImageResource(R.drawable.ic_directions)
+            imageTintList = ColorStateList.valueOf(c(R.color.muted))
+        })
         addView(ImageView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(px(48), px(48)).apply { marginStart = px(4) }
+            layoutParams = LinearLayout.LayoutParams(px(48), px(48))
             setPadding(px(12), px(12), px(12), px(12))
             setBackgroundResource(R.drawable.bg_round)
         })
