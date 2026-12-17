@@ -3,14 +3,16 @@ package app.azaan
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Live(val url: String, val fallback: String, val start: String)
+data class Live(val url: String, val fallback: String, val start: String, val mount: String) {
+    val key get() = "$mount|$start"
+}
 
 /** Reads Livemasjid's public Icecast status feed and finds a masjid's live mount. */
 object LiveStatus {
     private const val STATUS = "https://www.livemasjid.com/api/status-json.xsl"
 
-    /** Returns the live stream, null when not broadcasting; throws when the feed can't be reached. */
-    fun check(mount: String): Live? = find(TimesRepo.get(STATUS, 8000), mount)
+    /** The whole status feed (all masjids at once); throws when it can't be reached. */
+    fun fetch(): String = TimesRepo.get(STATUS, 8000)
 
     fun find(json: String, mount: String): Live? {
         val ice = JSONObject(json).optJSONObject("icestats") ?: return null
@@ -29,6 +31,6 @@ object LiveStatus {
             if (file == null || mp3) { file = f; start = s.optString("stream_start", "") }
         }
         file ?: return null
-        return Live("https://relay.livemasjid.com:8443/$file", "https://livemasjid.com:8443/$file", start)
+        return Live("https://relay.livemasjid.com:8443/$file", "https://livemasjid.com:8443/$file", start, mount)
     }
 }

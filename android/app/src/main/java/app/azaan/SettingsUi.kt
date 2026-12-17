@@ -15,7 +15,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         fun onMode(m: Mode); fun onMaxMin(v: Int); fun onOutput(o: Output)
         fun onSetVolume(on: Boolean); fun onVolume(pct: Int); fun onMute(on: Boolean)
         fun onSalah(key: String, on: Boolean); fun onSalahVol(key: String, pct: Int)
-        fun onBattery(); fun onBack()
+        fun onBackup(on: Boolean); fun onMissedAlert(on: Boolean); fun onBattery()
     }
 
     private val ctx = root.context
@@ -36,7 +36,8 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
     private val rows = LinkedHashMap<String, Row>()
 
     init {
-        v<View>(R.id.back).setOnClickListener { cb.onBack() }
+        v<Switch>(R.id.backup).setOnCheckedChangeListener { _, on -> if (!binding) cb.onBackup(on) }
+        v<Switch>(R.id.missed).setOnCheckedChangeListener { _, on -> if (!binding) cb.onMissedAlert(on) }
         v<View>(R.id.batteryBtn).setOnClickListener { cb.onBattery() }
         volSwitch.setOnCheckedChangeListener { _, on -> if (!binding) cb.onSetVolume(on) }
         mute.setOnCheckedChangeListener { _, on -> if (!binding) cb.onMute(on) }
@@ -122,6 +123,10 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         volume.progress = s.volumePct
         v<TextView>(R.id.volValue).text = "${s.volumePct}%"
         mute.isChecked = s.muted
+        val o = Masjids.other(s.masjid)
+        v<Switch>(R.id.backup).isChecked = s.backup
+        v<Switch>(R.id.missed).isChecked = s.missedAlert
+        v<TextView>(R.id.backupHelp).text = "At salaah time, if ${m.short} isn't broadcasting but ${o.short} is, play ${o.short}. Switches back to ${m.short} as soon as it comes on."
         v<TextView>(R.id.bgStatus).apply {
             text = if (backgroundAllowed) "Background running is allowed" else "Background running isn't allowed yet"
             setTextColor(c(if (backgroundAllowed) R.color.live else R.color.warn))

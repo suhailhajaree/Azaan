@@ -27,7 +27,6 @@ class MainUi(private val root: View, private val cb: Callbacks) {
 
     init {
         v<View>(R.id.action).setOnClickListener { cb.onAction() }
-        v<View>(R.id.settings).setOnClickListener { cb.onSettings() }
         v<View>(R.id.summary).setOnClickListener { cb.onSettings() }
         v<View>(R.id.batteryBtn).setOnClickListener { cb.onBattery() }
     }

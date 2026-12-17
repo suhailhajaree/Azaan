@@ -12,6 +12,8 @@ object Masjids {
         Masjid("jamia", "Jaamia", "Stanger Jamia Masjid", "kwadukuza-jamia", "stangermasjid"),
     )
     fun byId(id: String) = all.firstOrNull { it.id == id } ?: all[0]
+    fun byMount(mount: String?) = all.firstOrNull { it.mount == mount }
+    fun other(id: String) = all.first { it.id != id }
 }
 
 enum class Mode { ADHAAN, ALL, OFF }
@@ -24,6 +26,8 @@ data class Settings(
     val setVolume: Boolean, val volumePct: Int, val muted: Boolean,
     val enabled: Map<String, Boolean> = SALAH_KEYS.associateWith { true },
     val vols: Map<String, Int> = SALAH_KEYS.associateWith { 80 },
+    val backup: Boolean = true,
+    val missedAlert: Boolean = true,
 )
 
 class Prefs(ctx: Context) {
@@ -60,15 +64,27 @@ class Prefs(ctx: Context) {
     fun vol(key: String) = p.getInt("vol_$key", 80)
     fun setVol(key: String, pct: Int) = p.edit().putInt("vol_$key", pct).apply()
 
+    var backup: Boolean
+        get() = p.getBoolean("backup", true)
+        set(v) = p.edit().putBoolean("backup", v).apply()
+    var missedAlert: Boolean
+        get() = p.getBoolean("missedAlert", true)
+        set(v) = p.edit().putBoolean("missedAlert", v).apply()
+
+    /** Last "didn't broadcast" message, shown on the dashboard for 6 hours. */
+    fun setMissed(text: String) = p.edit().putString("missed", text).putLong("missedAt", System.currentTimeMillis()).apply()
+    fun recentMissed(): String? =
+        if (System.currentTimeMillis() - p.getLong("missedAt", 0) < 6 * 3600_000L) p.getString("missed", null) else null
+
     fun settings() = Settings(masjid, mode, maxMin, output, setVolume, volumePct, muted,
-        SALAH_KEYS.associateWith { enabled(it) }, SALAH_KEYS.associateWith { vol(it) })
+        SALAH_KEYS.associateWith { enabled(it) }, SALAH_KEYS.associateWith { vol(it) }, backup, missedAlert)
 }
 
 enum class Phase { OFF, RESTING, WAITING, LIVE, CONNECTING, PLAYING, RECONNECTING, OFFLINE }
 
 data class EngineState(val phase: Phase, val title: String, val detail: String) {
     val busy get() = phase == Phase.PLAYING || phase == Phase.CONNECTING || phase == Phase.RECONNECTING
-    companion object { val OFF = EngineState(Phase.OFF, "Auto-play is off", "Tap Play now to listen live") }
+    companion object { val OFF = EngineState(Phase.OFF, "Auto-play is off", "Tap Listen now to hear it live") }
 }
 
 /** Tiny main-thread event bus between the service and the screen. */

@@ -1,6 +1,9 @@
 package app.azaan
 
+import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.view.View
+import android.widget.ImageView
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -41,5 +44,30 @@ object Copy {
         }
         Mode.ALL -> "Everything the masjid broadcasts"
         Mode.OFF -> "Auto-play off · tap to change"
+    }
+}
+
+/** Bottom tab bar: Dashboard / Settings. */
+class Tabs(private val app: View, private val onChange: (Int) -> Unit) {
+    private val pages = listOf(app.findViewById<View>(R.id.root), app.findViewById(R.id.sroot))
+    private val tabs = listOf(R.id.tabHome, R.id.tabSettings)
+    private val icons = listOf(R.id.tabHomeIcon, R.id.tabSettingsIcon)
+    private val texts = listOf(R.id.tabHomeText, R.id.tabSettingsText)
+    var current = 0
+        private set
+
+    init { tabs.forEachIndexed { i, id -> app.findViewById<View>(id).setOnClickListener { select(i) } } }
+
+    fun select(i: Int) {
+        current = i
+        val ctx = app.context
+        pages.forEachIndexed { j, p -> p.visibility = if (j == i) View.VISIBLE else View.GONE }
+        for (j in tabs.indices) {
+            val col = ctx.getColor(if (j == i) R.color.gold else R.color.muted)
+            app.findViewById<ImageView>(icons[j]).imageTintList = ColorStateList.valueOf(col)
+            app.findViewById<TextView>(texts[j]).setTextColor(col)
+            app.findViewById<View>(tabs[j]).isSelected = j == i
+        }
+        onChange(i)
     }
 }

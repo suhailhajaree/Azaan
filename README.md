@@ -12,7 +12,10 @@
 - Restarts by itself after the phone reboots.
 - Main screen: pick the masjid, see what's happening now, and today's times. Tap the bell next to a salaah to
   turn its adhaan on or off.
-- Settings (gear icon): when to play, an on/off switch and volume for each salaah, where it plays, mute, and
+- If the masjid isn't live at salaah time, it can play the other masjid as a backup, and it tells you when a
+  masjid didn't broadcast a salaah (that is the masjid's equipment or internet, not your phone).
+- Listens until 10 minutes after jamaat, because some masjids (Noor) only broadcast the salaah, not the adhaan.
+- Settings tab: when to play, an on/off switch and volume for each salaah, where it plays, mute, and
   background running.
 
 Install: open the link on the phone, tap Download, open the file and allow "Install unknown apps" for Chrome

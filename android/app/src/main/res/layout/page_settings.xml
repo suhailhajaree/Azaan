@@ -20,20 +20,10 @@
             android:layout_height="52dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
-            <ImageView
-                android:id="@+id/back"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="-12dp"
-                android:background="@drawable/bg_round"
-                android:contentDescription="Back"
-                android:padding="12dp"
-                android:src="@drawable/ic_back"
-                android:tint="@color/ink" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
                 android:text="Settings"
                 android:textColor="@color/ink"
                 android:textSize="22sp"
@@ -49,7 +39,7 @@
                 <View style="@style/Divider" />
                 <TextView style="@style/Label" android:text="Stop playing after" />
                 <LinearLayout android:id="@+id/segStop" style="@style/Seg" />
-                <TextView style="@style/Help" android:text="So a talk after the adhaan doesn't keep playing. Tap Play now any time to keep listening." />
+                <TextView style="@style/Help" android:text="So a talk after the adhaan doesn't keep playing. Tap Listen now any time to keep listening." />
             </LinearLayout>
         </LinearLayout>
 
@@ -62,6 +52,30 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- When the masjid is silent -->
+        <TextView style="@style/Section" android:text="If the masjid isn't live" />
+        <LinearLayout style="@style/Card" android:layout_marginTop="8dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView style="@style/RowText" android:text="Use the other masjid as backup" />
+                <Switch android:id="@+id/backup" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+            </LinearLayout>
+            <TextView android:id="@+id/backupHelp" style="@style/Help" android:layout_marginTop="0dp" />
+            <View style="@style/Divider" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView style="@style/RowText" android:text="Tell me when it didn't broadcast" />
+                <Switch android:id="@+id/missed" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+            </LinearLayout>
+            <TextView style="@style/Help" android:layout_marginTop="0dp" android:text="A quiet notification after a salaah with no broadcast, so you know it was the masjid and not your phone." />
         </LinearLayout>
 
         <!-- Sound -->
@@ -137,7 +151,7 @@
             android:layout_marginTop="26dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.2"
-            android:text="Azaan 1.1 · Salaah times from MasjidBoard Live\nLive audio from Livemasjid"
+            android:text="Azaan 1.2 · Salaah times from MasjidBoard Live\nLive audio from Livemasjid"
             android:textColor="@color/faint"
             android:textSize="12sp" />
     </LinearLayout>

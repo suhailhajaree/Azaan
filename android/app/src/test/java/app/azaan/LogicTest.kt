@@ -39,7 +39,11 @@ class LogicTest {
         fun at(h: Int, m: Int) = ZonedDateTime.of(wed, LocalTime.of(h, m), ZONE)
         assertTrue(WatchService.inWindow(t, at(20, 25)))   // Esha 20:30 - 5
         assertTrue(WatchService.inWindow(t, at(20, 50)))
-        assertFalse(WatchService.inWindow(t, at(21, 0)))
+        assertTrue(WatchService.inWindow(t, at(20, 55)))    // Esha jamaat 20:45 + 10
+        assertFalse(WatchService.inWindow(t, at(20, 56)))
+        // Noor only goes live at Fajr jamaat (04:20): the window must still be open then
+        assertTrue(WatchService.inWindow(t, at(4, 25)))
+        assertFalse(WatchService.inWindow(t, at(4, 31)))
         assertFalse(WatchService.inWindow(t, at(14, 0)))
         assertEquals(at(17, 5), WatchService.nextWindow(t, at(14, 0)))           // Asr 17:15 - 10
         assertEquals(at(3, 50).plusDays(1), WatchService.nextWindow(t, at(21, 0))) // tomorrow's Fajr
@@ -49,6 +53,23 @@ class LogicTest {
         assertFalse(WatchService.inWindow(t, at(20, 25), noEsha))
         assertEquals(at(3, 50).plusDays(1), WatchService.nextWindow(t, at(18, 0).plusMinutes(60), noEsha))
         assertEquals("esha", WatchService.windowSalah(t, at(20, 25))!!.key)
+    }
+
+    @Test fun backupOnlyWhenOwnMasjidSilentAtSalaahTime() {
+        val own = Live("o", "o", "1", "noorstanger"); val bak = Live("b", "b", "2", "stangermasjid")
+        val none = { _: Live -> false }
+        fun pick(o: Live?, b: Live?, mode: Mode = Mode.ADHAAN, manual: Boolean = false, inWin: Boolean = true, on: Boolean = true, skip: (Live) -> Boolean = none) =
+            WatchService.pick(o, b, mode, manual, inWin, on, skip)
+        assertEquals(own, pick(own, bak))                    // own masjid always wins
+        assertEquals(bak, pick(null, bak))                   // own silent at salaah time: backup
+        assertNull(pick(null, bak, inWin = false))           // never outside salaah time
+        assertNull(pick(null, bak, on = false))              // backup switched off
+        assertNull(pick(null, bak, mode = Mode.OFF))
+        assertNull(pick(null, bak, manual = true))           // "Listen now" means my masjid
+        assertNull(pick(own, bak, inWin = false))            // Adhaan only: not outside the window
+        assertEquals(own, pick(own, null, mode = Mode.ALL, inWin = false))
+        assertEquals(own, pick(own, null, mode = Mode.OFF, manual = true))
+        assertNull(pick(null, bak, skip = { it == bak }))    // user stopped that broadcast
     }
 
     @Test fun findsLiveMountAndPrefersMp3() {

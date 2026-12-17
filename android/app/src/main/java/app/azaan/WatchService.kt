@@ -46,6 +46,8 @@ class WatchService : Service() {
         const val POST_MIN = 20L
         private const val NOTE_ID = 7
         private const val CHANNEL = "status"
+        private const val ALERTS = "alerts"
+        private const val MISSED_ID = 8
 
         @Volatile var instance: WatchService? = null
             private set
@@ -58,14 +60,40 @@ class WatchService : Service() {
         }
 
         /** Window around each adhaan in which the masjid is watched (Adhaan only mode). */
+        /** Extra listening time after the jamaat (some masjids only broadcast the salaah). */
+        const val JAMAAT_AFTER = 10L
+
+        data class Win(val salah: Salah, val start: ZonedDateTime, val end: ZonedDateTime) {
+            val key get() = "${start.toLocalDate()}-${salah.key}"
+        }
+
+        fun windows(t: DayTimes, only: (String) -> Boolean = { true }): List<Win> = t.adhaans(only).map { (s, a) ->
+            val j = s.jamaat?.let { ZonedDateTime.of(a.toLocalDate(), it, ZONE) }?.takeIf { !it.isBefore(a) }
+            Win(s, a.minusMinutes(PRE_MIN), maxOf(a.plusMinutes(POST_MIN), j?.plusMinutes(JAMAAT_AFTER) ?: a))
+        }
+
+        fun currentWindow(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Win? =
+            t?.let { windows(it, only).firstOrNull { w -> !at.isBefore(w.start) && !at.isAfter(w.end) } }
+
         fun windowSalah(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Salah? =
-            t?.adhaans(only)?.firstOrNull { (_, a) -> !at.isBefore(a.minusMinutes(PRE_MIN)) && !at.isAfter(a.plusMinutes(POST_MIN)) }?.first
+            currentWindow(t, at, only)?.salah
 
         fun inWindow(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Boolean =
-            t == null || windowSalah(t, at, only) != null // no times yet: better to hear the adhaan than miss it
+            t == null || currentWindow(t, at, only) != null // no times yet: better to hear the adhaan than miss it
 
         fun nextWindow(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): ZonedDateTime? =
-            t?.adhaans(only)?.map { it.second.minusMinutes(PRE_MIN) }?.firstOrNull { it.isAfter(at) }
+            t?.let { windows(it, only).map { w -> w.start }.firstOrNull { st -> st.isAfter(at) } }
+
+        /**
+         * Which broadcast to play. Own masjid first; the other masjid only as a backup during a
+         * salaah window while the own masjid isn't live. Returns null when nothing should play.
+         */
+        fun pick(own: Live?, backup: Live?, mode: Mode, manual: Boolean, inWin: Boolean, backupOn: Boolean,
+                 skipped: (Live) -> Boolean): Live? = when {
+            own != null && !skipped(own) && (manual || mode == Mode.ALL || (mode == Mode.ADHAAN && inWin)) -> own
+            own == null && backupOn && !manual && inWin && mode != Mode.OFF && backup != null && !skipped(backup) -> backup
+            else -> null
+        }
     }
 
     private lateinit var prefs: Prefs
@@ -81,7 +109,13 @@ class WatchService : Service() {
     private var want = false
     private var manual = false
     private var manualAt = 0L
-    private var skipStart: String? = null
+    private var skipKey: String? = null
+    // The salaah window being watched, for the "didn't broadcast" alert.
+    private var win: Win? = null
+    private var winFromStart = false
+    private var heardOwn = false
+    private var okPolls = 0
+    private var playedBackup: Masjid? = null
     private var playStart = 0L
     private var retry = 0
     private var retryPending = false
@@ -94,6 +128,9 @@ class WatchService : Service() {
     private val retryR = Runnable { retryPending = false; if (want && live != null) startAudio(retry % 2 == 0) }
 
     private fun masjid() = Masjids.byId(prefs.masjid)
+    private fun backupMasjid() = if (prefs.backup) Masjids.other(prefs.masjid) else null
+    private fun playing() = Masjids.byMount(live?.mount) ?: masjid()
+    private fun filter(): (String) -> Boolean = if (prefs.mode == Mode.ADHAAN) prefs::enabled else { _ -> true }
     private fun times() = TimesRepo.today(this, masjid())
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -105,6 +142,8 @@ class WatchService : Service() {
         nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Azaan status", NotificationManager.IMPORTANCE_LOW)
             .apply { setShowBadge(false); description = "Shows that Azaan is waiting or playing" })
+        nm.createNotificationChannel(NotificationChannel(ALERTS, "Missed broadcasts", NotificationManager.IMPORTANCE_LOW)
+            .apply { description = "Tells you when the masjid didn't broadcast a salaah" })
         session = MediaSession(this, "Azaan").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = playNow()
@@ -123,7 +162,7 @@ class WatchService : Service() {
             PLAY -> playNow()
             STOP -> userStop()
             OFF -> { prefs.mode = Mode.OFF; stopAudio() }
-            MASJID -> { stopAudio(); live = null; skipStart = null; TimesRepo.refresh(this, masjid(), true) }
+            MASJID -> { stopAudio(); live = null; skipKey = null; win = null; TimesRepo.refresh(this, masjid(), true) }
             SETTINGS -> player?.let { applyOutput(it); it.volume = if (prefs.muted) 0f else 1f }
         }
         tick()
@@ -144,14 +183,16 @@ class WatchService : Service() {
         TimesRepo.refresh(this, m)
         val t = times()
         val at = now()
+        trackWindow(currentWindow(t, at, filter()), at)
         val active = prefs.mode == Mode.ALL || want || manual || inWindow(t, at, prefs::enabled)
         if (!active) {
             releaseWake()
             val next = nextWindow(t, at, prefs::enabled) ?: at.plusMinutes(15)
             scheduleAlarm(next.plusSeconds(1))
             val n = t?.adhaans(prefs::enabled)?.firstOrNull { it.second.isAfter(at) }
+            val listen = "Listening for ${m.short} from ${next.format(HM)}"
             post(EngineState(Phase.RESTING, "Waiting for ${n?.first?.name ?: "adhaan"}",
-                "Listening for ${m.short} from ${next.format(HM)}"))
+                prefs.recentMissed()?.let { "$it\n$listen" } ?: listen))
             main.postDelayed(tickR, Duration.between(at, next).toMillis().coerceIn(1000, 15 * 60_000L))
             return
         }
@@ -159,7 +200,7 @@ class WatchService : Service() {
         if (polling) return
         polling = true
         io.execute {
-            val r = runCatching { LiveStatus.check(m.mount) }
+            val r = runCatching { LiveStatus.fetch() }
             main.post {
                 polling = false
                 if (dead) return@post
@@ -170,35 +211,81 @@ class WatchService : Service() {
         }
     }
 
-    private fun onStatus(r: Result<Live?>) {
+    private fun onStatus(r: Result<String>) {
         val m = masjid()
         if (r.isFailure) {
             if (!want) post(EngineState(Phase.OFFLINE, "No connection", "Can't reach Livemasjid. Retrying…"))
             return
         }
-        val l = r.getOrNull()
-        live = l
-        if (l == null) {
-            if (want) stopAudio()
-            post(if (manual) EngineState(Phase.WAITING, "Waiting to play", "${m.short} will play as soon as it goes live")
-                 else EngineState(Phase.WAITING, "Not live yet", "${m.short} isn't broadcasting right now"))
+        okPolls++
+        val json = r.getOrThrow()
+        val b = backupMasjid()
+        val own = runCatching { LiveStatus.find(json, m.mount) }.getOrNull()
+        val bak = b?.let { runCatching { LiveStatus.find(json, it.mount) }.getOrNull() }
+        if (own != null) heardOwn = true
+        if (skipKey != null && skipKey != own?.key && skipKey != bak?.key) skipKey = null // that broadcast ended
+
+        if (want) {
+            val cur = live
+            val now = when (cur?.mount) { m.mount -> own; b?.mount -> bak; else -> null }
+            when {
+                now == null || now.start != cur?.start -> stopAudio() // broadcast ended: decide again below
+                cur.mount != m.mount && own != null && skipKey != own.key -> { live = own; restart(); return } // own masjid came on
+                else -> { watchdog(); limit(); return }
+            }
+        }
+        val inWin = inWindow(times(), now(), filter())
+        val pick = pick(own, bak, prefs.mode, manual, inWin, b != null, { it.key == skipKey })
+        if (pick != null) {
+            live = pick
+            if (pick.mount != m.mount) playedBackup = b
+            startAudio(false)
             return
         }
-        if (skipStart != null && skipStart != l.start) skipStart = null // a new broadcast
-        if (want) { watchdog(); limit(); return }
-        when {
-            skipStart == l.start -> post(EngineState(Phase.LIVE, "Live now", "Stopped for this broadcast. Tap Play now to listen."))
-            manual || prefs.mode == Mode.ALL || inWindow(times(), now(), prefs::enabled) -> startAudio(false)
-            else -> post(EngineState(Phase.LIVE, "Live now", "${m.short} is live, but it isn't adhaan time"))
-        }
+        live = own
+        post(when {
+            own == null && manual -> EngineState(Phase.WAITING, "Waiting to play", "${m.short} will play as soon as it goes live")
+            own == null -> EngineState(Phase.WAITING, "Not live yet", "${m.short} isn't broadcasting right now")
+            own.key == skipKey -> EngineState(Phase.LIVE, "Live now", "Stopped for this broadcast. Tap Listen now to hear it.")
+            else -> EngineState(Phase.LIVE, "Live now", "${m.short} is live, but it isn't salaah time")
+        })
     }
+
+    /** Opens/closes salaah windows and raises the "didn't broadcast" alert. */
+    private fun trackWindow(w: Win?, at: ZonedDateTime) {
+        if (w?.key == win?.key) return
+        val old = win
+        // Only judge a window we watched from its start, with the feed reachable most of the time.
+        if (old != null && winFromStart && !heardOwn && okPolls >= 3 && prefs.mode != Mode.OFF) missed(old.salah)
+        win = w
+        winFromStart = w != null && at.isBefore(w.start.plusMinutes(3))
+        heardOwn = false; okPolls = 0; playedBackup = null
+    }
+
+    private fun missed(s: Salah) {
+        val m = masjid()
+        val title = "${m.short} didn't broadcast ${s.name}"
+        prefs.setMissed(title)
+        if (!prefs.missedAlert) return
+        val text = playedBackup?.let { "Nothing came through from ${m.short}, so ${it.short} played instead." }
+            ?: "Nothing came through on Livemasjid. This is usually the masjid's equipment or internet, not your phone."
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(MISSED_ID, Notification.Builder(this, ALERTS)
+            .setSmallIcon(R.drawable.ic_mark).setColor(getColor(R.color.gold))
+            .setContentTitle(title).setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(open).setAutoCancel(true).build())
+    }
+
+    /** Switch to another broadcast without counting it as a new listening session. */
+    private fun restart() { retry = 0; startAudio(false) }
 
     private fun limit() {
         val max = prefs.maxMin
         if (prefs.mode != Mode.ADHAAN || manual || max <= 0) return
         if (System.currentTimeMillis() - playStart < max * 60_000L) return
         val l = live
-        stopAudio(); skipStart = l?.start
+        stopAudio(); skipKey = l?.key
         post(EngineState(Phase.LIVE, "Adhaan finished", "Stopped after $max min. Plays again at the next adhaan."))
     }
 
@@ -218,7 +305,9 @@ class WatchService : Service() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying && want) {
                 retry = 0
-                post(EngineState(Phase.PLAYING, "Playing live", masjid().full + if (manual) " · Play now" else ""))
+                val p = playing()
+                post(EngineState(Phase.PLAYING, "Playing live",
+                    if (p.id != masjid().id) "${p.full} · backup, ${masjid().short} isn't live" else p.full))
                 setSessionState()
             }
         }
@@ -249,7 +338,7 @@ class WatchService : Service() {
         p.prepare()
         p.playWhenReady = true
         player = p
-        if (retry == 0) post(EngineState(Phase.CONNECTING, "Connecting…", masjid().full))
+        if (retry == 0) post(EngineState(Phase.CONNECTING, "Connecting…", playing().full))
         setSessionState()
     }
 
@@ -276,8 +365,8 @@ class WatchService : Service() {
     }
 
     private fun playNow() {
-        manual = true; manualAt = System.currentTimeMillis(); skipStart = null
-        if (live != null && !want) startAudio(false)
+        manual = true; manualAt = System.currentTimeMillis(); skipKey = null
+        if (live?.mount == masjid().mount && !want) startAudio(false)
         else if (!want) post(EngineState(Phase.WAITING, "Waiting to play", "Checking ${masjid().short}…"))
         tick()
     }
@@ -285,7 +374,7 @@ class WatchService : Service() {
     private fun userStop() {
         val l = live
         stopAudio()
-        if (l != null) { skipStart = l.start; post(EngineState(Phase.LIVE, "Stopped", "Plays again at the next broadcast")) }
+        if (l != null) { skipKey = l.key; post(EngineState(Phase.LIVE, "Stopped", "Plays again at the next broadcast")) }
         tick()
     }
 
@@ -377,7 +466,7 @@ class WatchService : Service() {
     /** Keeps the watch / lock-screen / car controls in step. */
     private fun setSessionState() {
         if (!::session.isInitialized) return
-        val m = masjid()
+        val m = playing()
         session.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP or PlaybackState.ACTION_PLAY_PAUSE)
             .setState(if (want) PlaybackState.STATE_PLAYING else PlaybackState.STATE_STOPPED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
