@@ -21,6 +21,9 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     private lateinit var set: SettingsUi
     private lateinit var picker: PickerUi
     private lateinit var rec: RecordingsUi
+    private lateinit var qibla: QiblaUi
+    private lateinit var cal: CalendarUi
+    private var qiblaAsked = false   // ask for location once per visit
     private var recMount: String? = null
     private var recName = ""
     private lateinit var tabs: Tabs
@@ -49,6 +52,13 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         rec = RecordingsUi(findViewById(R.id.rroot), ::onRecMasjid) {
             if (WatchService.instance != null && Bus.state.busy) WatchService.send(this, WatchService.STOP)
         }
+        qibla = QiblaUi(findViewById(R.id.qibla))
+        findViewById<View>(R.id.qiblaBtn).setOnClickListener { overlay(R.id.qibla) }
+        findViewById<View>(R.id.qiblaBack).setOnClickListener { overlay(null) }
+        cal = CalendarUi(findViewById(R.id.cal)) { Reminders.schedule(this); render() }
+        findViewById<View>(R.id.calBtn).setOnClickListener { overlay(R.id.cal) }
+        findViewById<View>(R.id.date).setOnClickListener { overlay(R.id.cal) }
+        findViewById<View>(R.id.calBack).setOnClickListener { overlay(null) }
         tabs = Tabs(findViewById(R.id.app)) { render() }
         tabs.select(savedInstanceState?.getInt("tab") ?: 0)
         findViewById<View>(R.id.welcomeStart).setOnClickListener {
@@ -72,9 +82,11 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     }
 
     // Coming back from a system settings screen: show the new setup state.
-    override fun onResume() { super.onResume(); render() }
+    override fun onResume() { super.onResume(); render(); if (over == R.id.qibla) startQibla() }
+    override fun onPause() { qibla.stop(); super.onPause() }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
+        if (code == 53) { if (results.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) startQibla(); return }
         if (code == 52) {
             if (results.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) nearMe()
             else Toast.makeText(this, "Allow location to see masjids near you. Search still works without it.", Toast.LENGTH_LONG).show()
@@ -100,6 +112,32 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         }.onFailure { last?.let { picker.setHere(it.latitude to it.longitude) } ?: Toast.makeText(this, "Couldn't find your location. Turn on Location and try again.", Toast.LENGTH_LONG).show() }
     }
 
+    /** Qibla from where you are; until location is allowed, from your masjid (close enough in town). */
+    private fun startQibla() {
+        qibla.stop()
+        val has = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val m = prefs.current()
+        val masjid = Directory.all(this).firstOrNull { it.mount == m.mount }?.let { e -> e.lat?.let { la -> e.lng?.let { lo -> la to lo } } }
+        if (has) {
+            val lm = getSystemService(android.location.LocationManager::class.java)
+            @Suppress("MissingPermission")
+            val last = lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+            if (last != null) { qibla.start(last.latitude to last.longitude, null); return }
+            masjid?.let { qibla.start(it, m.short) }
+            @Suppress("MissingPermission", "DEPRECATION")
+            runCatching {
+                lm.requestSingleUpdate(android.location.LocationManager.NETWORK_PROVIDER, { loc ->
+                    if (over == R.id.qibla) { qibla.stop(); qibla.start(loc.latitude to loc.longitude, null) }
+                }, mainLooper)
+            }
+            return
+        }
+        if (masjid != null) qibla.start(masjid, m.short)
+        if (qiblaAsked) return
+        qiblaAsked = true
+        requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), 53)
+    }
+
     override fun onStop() {
         Bus.unlisten(listener)
         handler.removeCallbacks(clock)
@@ -109,7 +147,8 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     /** Show the picker or welcome page over the tabs, or null to go back to the tabs. */
     private fun overlay(id: Int?) {
         over = id
-        listOf(R.id.picker, R.id.welcome).forEach { findViewById<View>(it).visibility = if (it == id) View.VISIBLE else View.GONE }
+        if (id != R.id.qibla) qibla.stop()
+        listOf(R.id.picker, R.id.welcome, R.id.qibla, R.id.cal).forEach { findViewById<View>(it).visibility = if (it == id) View.VISIBLE else View.GONE }
         val tabsVis = if (id == null) View.VISIBLE else View.GONE
         findViewById<View>(R.id.tabs).visibility = tabsVis
         findViewById<View>(R.id.tabsLine).visibility = tabsVis
@@ -117,6 +156,8 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
             tabs.select(tabs.current)
             currentFocus?.let { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
         } else listOf(R.id.root, R.id.rroot, R.id.sroot).forEach { findViewById<View>(it).visibility = View.GONE }
+        if (id == R.id.qibla) { qiblaAsked = false; startQibla() }
+        if (id == R.id.cal) cal.show()
         render()
     }
 
@@ -127,6 +168,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     private fun back() {
         when {
             over == R.id.picker && prefs.welcomed -> overlay(null)
+            over == R.id.qibla || over == R.id.cal -> overlay(null)
             over == null && tabs.current != 0 -> tabs.select(0)
             else -> moveTaskToBack(true)
         }
@@ -146,7 +188,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
                 val state = if (WatchService.instance == null) EngineState.OFF else Bus.state
                 val update = if (Updates.available(this, prefs)) prefs.latestName.ifBlank { "update" } else null
                 dash.bind(s, state, TimesRepo.today(this, s.current), now(),
-                    MainUi.Extras(steps.count { !it.done }, Net.status(this), update))
+                    MainUi.Extras(steps.count { !it.done }, Net.status(this), update, prefs.hijriUser))
             }
             tabs.current == 1 -> {
                 val m = recMount ?: s.current.mount
@@ -321,6 +363,10 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         }.getOrNull() ?: "Recording"
         prefs.recordedUri = uri.toString(); prefs.recordedName = name; prefs.recordedOn = true
         render()
+    }
+    override fun onRemindTest() {
+        Reminders.test(this)
+        Toast.makeText(this, "Sent. Check your phone and watch.", Toast.LENGTH_SHORT).show()
     }
     override fun onRemindSound(key: String) { prefs.remindSound = key; Reminders.preview(this, key); render() }
 }

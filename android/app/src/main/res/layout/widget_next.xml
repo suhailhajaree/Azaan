@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="18dp"
+    android:paddingRight="10dp">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/wMasjid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text="Pocket Masjid"
+            android:textColor="#FF93A89F"
+            android:textSize="12sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/wSalah"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Esha 20:30"
+                android:textColor="#FFF1F4F2"
+                android:textSize="20sp"
+                android:fontFamily="sans-serif-medium" />
+            <Chronometer
+                android:id="@+id/wLeft"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginBottom="2dp"
+                android:countDown="true"
+                android:textColor="#FFE0B64F"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/wPlay"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/bg_widget_btn"
+        android:contentDescription="Listen now"
+        android:padding="11dp"
+        android:src="@drawable/ic_play"
+        android:tint="#FF1B1606" />
+</LinearLayout>

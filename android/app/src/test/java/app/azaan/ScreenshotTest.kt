@@ -41,7 +41,7 @@ class ScreenshotTest {
         override fun onSetVolume(on: Boolean) {}; override fun onVolume(pct: Int) {}; override fun onMute(on: Boolean) {}
         override fun onSalah(key: String, on: Boolean) {}; override fun onSalahVol(key: String, pct: Int) {}
         override fun onBackup(on: Boolean) {}; override fun onMissedAlert(on: Boolean) {}
-        override fun onRemind(on: Boolean) {}; override fun onRemindAt(key: String, on: Boolean) {}; override fun onRecorded(on: Boolean) {}; override fun onPickRecording() {}; override fun onRemindSound(key: String) {}
+        override fun onRemind(on: Boolean) {}; override fun onRemindAt(key: String, on: Boolean) {}; override fun onRecorded(on: Boolean) {}; override fun onPickRecording() {}; override fun onRemindSound(key: String) {}; override fun onRemindTest() {}
         override fun onStep(key: String) {}; override fun onSamsungDone() {}
         override fun onAddFav() {}; override fun onRemoveFav(mount: String) {}; override fun onTimesLink(m: Masjid) {}
     }
@@ -72,6 +72,18 @@ class ScreenshotTest {
 
     @Test fun storeLive() = app(0, EngineState(Phase.PLAYING, "Playing live", "Musjid-un-Noor · Esha adhaan"), base, 0, update = null)
     @Test fun storeTimes() = app(0, EngineState(Phase.RESTING, "Waiting for Esha", "Plays by itself when Noor goes live"), base, 0, scroll = 900, update = null)
+
+    @Test fun qibla() {
+        val app = paparazzi.inflate<View>(R.layout.activity_main)
+        listOf(R.id.root, R.id.rroot, R.id.sroot, R.id.tabs, R.id.tabsLine).forEach { app.findViewById<View>(it).visibility = View.GONE }
+        val page = app.findViewById<View>(R.id.qibla); page.visibility = View.VISIBLE
+        val q = QiblaMath.bearing(-29.33, 31.29).toFloat()   // KwaDukuza
+        page.findViewById<QiblaView>(R.id.qiblaDial).apply { qibla = q; heading = q - 2; facing = true }
+        page.findViewById<android.widget.TextView>(R.id.qiblaState).apply { text = "You're facing qibla"; setTextColor(context.getColor(R.color.live)) }
+        page.findViewById<android.widget.TextView>(R.id.qiblaHint).text = "Hold your phone flat and turn until the Ka'bah is at the top."
+        page.findViewById<android.widget.TextView>(R.id.qiblaInfo).text = "Qibla is ${q.toInt()}° ${QiblaMath.compass(q.toDouble())} · Makkah 5,640 km away"
+        paparazzi.snapshot(app)
+    }
 
     @Test fun settingsTop() = app(2, EngineState.OFF, base, 2)
     @Test fun recordings() {

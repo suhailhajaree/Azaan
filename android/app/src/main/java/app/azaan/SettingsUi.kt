@@ -17,7 +17,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         fun onSalah(key: String, on: Boolean); fun onSalahVol(key: String, pct: Int)
         fun onBackup(on: Boolean); fun onMissedAlert(on: Boolean)
         fun onStep(key: String); fun onSamsungDone()
-        fun onRemind(on: Boolean); fun onRemindAt(key: String, on: Boolean); fun onRemindSound(key: String)
+        fun onRemind(on: Boolean); fun onRemindAt(key: String, on: Boolean); fun onRemindSound(key: String); fun onRemindTest()
         fun onRecorded(on: Boolean); fun onPickRecording()
         fun onAddFav(); fun onRemoveFav(mount: String); fun onTimesLink(m: Masjid)
     }
@@ -43,6 +43,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
     init {
         v<Switch>(R.id.backup).setOnCheckedChangeListener { _, on -> if (!binding) cb.onBackup(on) }
         v<Switch>(R.id.missed).setOnCheckedChangeListener { _, on -> if (!binding) cb.onMissedAlert(on) }
+        v<View>(R.id.remindTest).setOnClickListener { cb.onRemindTest() }
         v<Switch>(R.id.remind).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRemind(on) }
         v<Switch>(R.id.remindJamaat).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRemindAt("j5", on) }
         v<Switch>(R.id.recorded).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRecorded(on) }

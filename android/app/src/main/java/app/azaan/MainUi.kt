@@ -20,7 +20,7 @@ class MainUi(private val root: View, private val cb: Callbacks) {
     }
 
     /** What the dashboard shows besides the engine state. */
-    data class Extras(val setupLeft: Int = 0, val net: Net.Status = Net.Status(true, "Wi-Fi", 3), val update: String? = null)
+    data class Extras(val setupLeft: Int = 0, val net: Net.Status = Net.Status(true, "Wi-Fi", 3), val update: String? = null, val hijriUser: Long = 0)
 
     private val ctx = root.context
     private val dp = ctx.resources.displayMetrics.density
@@ -53,7 +53,9 @@ class MainUi(private val root: View, private val cb: Callbacks) {
         if (idx >= 0) box.post { box.getChildAt(idx)?.let { v<android.widget.HorizontalScrollView>(R.id.segScroll).smoothScrollTo((it.left - 40).coerceAtLeast(0), 0) } }
         v<TextView>(R.id.masjidName).text = m.full
         val date = at.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH))
-        v<TextView>(R.id.date).text = listOfNotNull(m.location.ifBlank { null }, date, times?.hijri()).joinToString(" · ")
+        val adj = (times?.hijriAdjust ?: 0L) + x.hijriUser
+        v<TextView>(R.id.date).text = listOfNotNull(m.location.ifBlank { null }, date, Hijri.text(Hijri.date(at.toLocalDate(), adj))).joinToString(" · ")
+        ramadan(times, at, adj)
 
         // Connection
         v<TextView>(R.id.conn).apply {
@@ -151,16 +153,43 @@ class MainUi(private val root: View, private val cb: Callbacks) {
             layoutParams = LinearLayout.LayoutParams((52 * dp).toInt(), (48 * dp).toInt())
             setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
             if (r.playable) {
-                val on = s.enabled[r.key] ?: true
+                val key = if (r.name == "Jumu'ah") "jumuah" else r.key   // Friday has its own switch
+                val on = s.enabled[key] ?: true
                 setImageResource(if (on) R.drawable.ic_bell else R.drawable.ic_bell_off)
                 val col = if (on) R.color.gold else R.color.faint
                 imageTintList = ColorStateList.valueOf(c(col))
                 setBackgroundResource(R.drawable.bg_round)
                 contentDescription = "${r.name} auto-play ${if (on) "on" else "off"}"
-                setOnClickListener { cb.onSalah(r.key, !on) }
+                setOnClickListener { cb.onSalah(key, !on) }
             }
         }
         row.addView(bell)
         return row
+    }
+
+    /** In Ramadaan (and the evening before it starts): sehri and iftaar, and a countdown to the next. */
+    private fun ramadan(t: DayTimes?, at: ZonedDateTime, adj: Long) {
+        val card: View = v(R.id.ramCard)
+        val today = at.toLocalDate()
+        val day = Hijri.ramadanDay(today, adj)
+        val eve = day == null && Hijri.ramadanDay(today.plusDays(1), adj) == 1
+        val sehri = t?.sehri; val iftaar = t?.iftaar
+        if ((day == null && !eve) || sehri == null || iftaar == null) { card.visibility = View.GONE; return }
+        card.visibility = View.VISIBLE
+        v<TextView>(R.id.ramTitle).text = if (eve) "RAMADAAN BEGINS TOMORROW" else "RAMADAAN · DAY $day"
+        v<TextView>(R.id.ramSehri).text = sehri.format(HM)
+        v<TextView>(R.id.ramIftaar).text = iftaar.format(HM)
+        val now = at.toLocalTime()
+        fun left(to: java.time.LocalTime, nextDay: Boolean): String {
+            var mins = java.time.Duration.between(now, to).toMinutes(); if (nextDay) mins += 24 * 60
+            return if (mins >= 60) "${mins / 60} h ${mins % 60} min" else "$mins min"
+        }
+        v<TextView>(R.id.ramNext).text = when {
+            eve -> "First sehri ends tomorrow at ${sehri.format(HM)}"
+            now.isBefore(sehri) -> "Sehri ends in ${left(sehri, false)}"
+            now.isBefore(iftaar) -> "Iftaar in ${left(iftaar, false)}"
+            Hijri.ramadanDay(today.plusDays(1), adj) != null -> "Sehri ends in ${left(sehri, true)}"
+            else -> "Eid Mubarak tomorrow, insha'Allah"
+        }
     }
 }

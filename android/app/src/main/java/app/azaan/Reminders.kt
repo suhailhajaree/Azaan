@@ -51,7 +51,7 @@ object Reminders {
     }
 
     /** Android fixes a channel's sound when it is created, so each sound has its own channel. */
-    private fun channel(ctx: Context, nm: NotificationManager, key: String): String {
+    fun channel(ctx: Context, nm: NotificationManager, key: String): String {
         val res = SOUNDS[key]?.second
         if (res == null) {
             nm.createNotificationChannel(NotificationChannel(CH_VIBRATE, "Salaah reminders · vibrate only", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -67,8 +67,11 @@ object Reminders {
         return id
     }
 
+    /** Salaah reminders, plus Islamic dates and Ramadaan alerts. */
+    fun schedule(ctx: Context) { scheduleSalah(ctx); runCatching { Islamic.schedule(ctx) }; runCatching { PrayerWidget.update(ctx) } }
+
     /** Sets an alarm for the next reminder, or clears it when reminders are off. */
-    fun schedule(ctx: Context) {
+    private fun scheduleSalah(ctx: Context) {
         val prefs = Prefs(ctx)
         val am = ctx.getSystemService(AlarmManager::class.java)
         val pi = PendingIntent.getBroadcast(ctx, 2, Intent(ctx, ReminderReceiver::class.java),
@@ -85,13 +88,15 @@ object Reminders {
         }.flatMap { t ->
             t.adhaans().asSequence().flatMap { (s, a) ->
                 val j = s.jamaat?.let { a.with(it) }
-                sequenceOf("a15" to a.minusMinutes(15), "a5" to a.minusMinutes(5), "a0" to a, "j5" to j?.minusMinutes(5))
-                    .filter { (k, time) -> k in kinds && time != null }
+                // Fridays: also a reminder an hour before Jumu'ah.
+                val jm = if (s.key == "dhuhr" && a.dayOfWeek == java.time.DayOfWeek.FRIDAY) a.minusMinutes(60) else null
+                sequenceOf("a15" to a.minusMinutes(15), "a5" to a.minusMinutes(5), "a0" to a, "j5" to j?.minusMinutes(5), "jm" to jm)
+                    .filter { (k, time) -> (k in kinds || k == "jm") && time != null }
                     .map { (k, time) -> Triple(s, k, time!!) }
             }.sortedBy { it.third }
         }.firstOrNull { it.third.isAfter(at) } ?: return
         val (salah, kind, fire) = next
-        val adhaan = fire.plusMinutes(when (kind) { "a15" -> 15L; "a5" -> 5L; else -> 0L })
+        val adhaan = fire.plusMinutes(when (kind) { "a15" -> 15L; "a5" -> 5L; "jm" -> 60L; else -> 0L })
         val intent = Intent(ctx, ReminderReceiver::class.java)
             .putExtra("name", salah.name).putExtra("adhaan", adhaan.format(HM))
             .putExtra("jamaat", salah.jamaat?.format(HM) ?: "").putExtra("masjid", m.short).putExtra("kind", kind)
@@ -101,16 +106,19 @@ object Reminders {
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p)
     }
 
+    fun test(ctx: Context) = show(ctx, Intent().putExtra("name", "Test").putExtra("kind", "test"))
+
     fun show(ctx: Context, i: Intent) {
         val prefs = Prefs(ctx)
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val name = i.getStringExtra("name") ?: return
         val title = when (i.getStringExtra("kind")) {
             "a15" -> "$name adhaan in 15 min"; "a5" -> "$name adhaan in 5 min"
-            "j5" -> "$name jamaat in 5 min"; else -> "Time for $name"
+            "j5" -> "$name jamaat in 5 min"; "jm" -> "Jumu'ah in an hour"; "test" -> "Test reminder"; else -> "Time for $name"
         }
         val jamaat = i.getStringExtra("jamaat").orEmpty()
-        val text = "Adhaan ${i.getStringExtra("adhaan")}" + (if (jamaat.isNotBlank()) " · Jamaat $jamaat" else "") +
+        val text = if (i.getStringExtra("kind") == "test") "This is how salaah reminders look and sound. They show on your watch too."
+            else "Adhaan ${i.getStringExtra("adhaan")}" + (if (jamaat.isNotBlank()) " · Jamaat $jamaat" else "") +
             " · ${i.getStringExtra("masjid")}"
         val open = PendingIntent.getActivity(ctx, 3, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(ctx, channel(ctx, nm, prefs.remindSound))

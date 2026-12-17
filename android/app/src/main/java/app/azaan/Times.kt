@@ -32,18 +32,23 @@ data class DayTimes(
     val hijriAdjust: Long,
     /** True when times are calculated for the area, not the masjid's own board. */
     val calculated: Boolean = false,
+    /** Ramadaan: when sehri ends (start of Fajr) and iftaar (sunset). */
+    val sehri: LocalTime? = null,
+    val iftaar: LocalTime? = null,
 ) {
     /** Adhaan instants (today and tomorrow) for the five salaah. */
     fun adhaans(only: (String) -> Boolean = { true }): List<Pair<Salah, ZonedDateTime>> =
         listOf(0L, 1L).flatMap { d ->
-            rows.filter { it.playable && it.adhaan != null && only(it.key) }
+            // On Fridays Dhuhr is Jumu'ah, which has its own switch ("jumuah").
+            rows.filter { it.playable && it.adhaan != null &&
+                only(if (it.key == "dhuhr" && date.plusDays(d).dayOfWeek == DayOfWeek.FRIDAY) "jumuah" else it.key) }
                 .map { it to ZonedDateTime.of(date.plusDays(d), it.adhaan, ZONE) }
         }
 
     fun next(at: ZonedDateTime): Pair<Salah, ZonedDateTime>? = adhaans().firstOrNull { it.second.isAfter(at) }
 
     fun hijri(): String {
-        val h = HijrahDate.from(date).plus(hijriAdjust, ChronoUnit.DAYS)
+        val h = Hijri.date(date, hijriAdjust)
         return "${h.get(ChronoField.DAY_OF_MONTH)} ${HIJRI[h.get(ChronoField.MONTH_OF_YEAR) - 1]} ${h.get(ChronoField.YEAR)}"
     }
 
@@ -72,7 +77,8 @@ data class DayTimes(
                 Salah("maghrib", "Maghrib", t("Maghrib"), null, true),
                 Salah("esha", "Esha", t("Isha"), null, true),
             )
-            return DayTimes(date, rows, "", listOf("Calculated times for $place (Hanafi Asr). The masjid's own times may differ."), 0L, true)
+            return DayTimes(date, rows, "", listOf("Calculated times for $place (Hanafi Asr). The masjid's own times may differ."), 0L, true,
+                t("Fajr"), t("Sunset") ?: t("Maghrib"))
         }
 
         /** Parses a MasjidBoard Live board.php response for one day. */
@@ -113,7 +119,8 @@ data class DayTimes(
                 Salah("esha", "Esha", t("eshaAthan") ?: t("eshaStarts"), jamaat("esha", "Esha"), true),
             )
             return DayTimes(date, rows, d.optString("last_updated", ""), notes,
-                d.optString("islamicDateAdjust", "0").trim().toLongOrNull() ?: 0L)
+                d.optString("islamicDateAdjust", "0").trim().toLongOrNull() ?: 0L, false,
+                t("sehriEnds") ?: t("fajrStarts"), t("sunset") ?: t("maghribAthan"))
         }
     }
 }

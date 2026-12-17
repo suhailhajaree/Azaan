@@ -147,3 +147,9 @@ it, we remove the button; users can still allow it by hand in Settings.
 - No self-update check (Play updates it).
 - Exact alarms use the standard permission the user grants in the setup checklist ("Alarms on time"), because Google
   only allows the automatic one for alarm-clock and calendar apps.
+
+## 1.11 additions
+
+- **Android Auto:** the app now declares itself a media app (`automotive_app_desc`). In Play Console go to *Release > Advanced settings > Form factors*, add **Android Auto**, and accept its terms. Google reviews Auto apps separately. The first review can take a few days.
+- **Home-screen widget:** nothing to declare.
+- **Exact alarms:** the Play build still has no `USE_EXACT_ALARM`. Reminders there rely on the "Alarms on time" setup step (SCHEDULE_EXACT_ALARM).

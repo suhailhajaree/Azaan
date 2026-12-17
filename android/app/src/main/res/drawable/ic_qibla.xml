@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- The Ka'bah: a cube with its gold band -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M12,3.5 L20,7 V17 L12,20.5 L4,17 V7 Z M12,5.6 L6.9,7.8 L12,10 L17.1,7.8 Z M5.6,9.1 V10.6 L11.2,13 V11.5 Z M18.4,9.1 L12.8,11.5 V13 L18.4,10.6 Z" />
+</vector>

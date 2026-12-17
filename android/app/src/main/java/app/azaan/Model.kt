@@ -124,7 +124,7 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putBoolean("backup", v).apply()
     // Salaah reminders (notifications, also shown on a paired watch)
     var remind: Boolean
-        get() = p.getBoolean("remind", false)
+        get() = p.getBoolean("remind", true)
         set(v) = p.edit().putBoolean("remind", v).apply()
     /** Which moments to remind: a15, a5, a0 (before/at the adhaan), j5 (5 min before jamaat). */
     var remindAt: Set<String>
@@ -159,6 +159,18 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putBoolean("missedAlert", v).apply()
 
     fun enabled(key: String) = p.getBoolean("on_$key", true)
+    /** Ramadaan sehri and iftaar alerts. */
+    var ramadanAlerts: Boolean
+        get() = p.getBoolean("ramadanAlerts", true)
+        set(v) = p.edit().putBoolean("ramadanAlerts", v).apply()
+    /** Reminders the evening before important Islamic dates. */
+    var calendarRemind: Boolean
+        get() = p.getBoolean("calendarRemind", true)
+        set(v) = p.edit().putBoolean("calendarRemind", v).apply()
+    /** Your own moon-sighting correction to the Hijri date: -1, 0 or +1 day. */
+    var hijriUser: Long
+        get() = p.getLong("hijriUser", 0L)
+        set(v) = p.edit().putLong("hijriUser", v).apply()
     fun setEnabled(key: String, on: Boolean) = p.edit().putBoolean("on_$key", on).apply()
     fun vol(key: String) = p.getInt("vol_$key", 80)
     fun setVol(key: String, pct: Int) = p.edit().putInt("vol_$key", pct).apply()
@@ -199,7 +211,7 @@ class Prefs(ctx: Context) {
         if (System.currentTimeMillis() - p.getLong("missedAt", 0) < 6 * 3600_000L) p.getString("missed", null) else null
 
     fun settings() = Settings(masjid, mode, maxMin, output, setVolume, volumePct, muted,
-        SALAH_KEYS.associateWith { enabled(it) }, SALAH_KEYS.associateWith { vol(it) }, backup, missedAlert, favs,
+        (SALAH_KEYS + "jumuah").associateWith { enabled(it) }, SALAH_KEYS.associateWith { vol(it) }, backup, missedAlert, favs,
         remind, remindAt, remindSound)
 
     init {

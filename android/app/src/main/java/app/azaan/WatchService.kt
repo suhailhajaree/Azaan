@@ -73,7 +73,9 @@ class WatchService : Service() {
         fun windows(t: DayTimes, only: (String) -> Boolean = { true }): List<Win> = t.adhaans(only).map { (s, a) ->
             val j = s.jamaat?.let { ZonedDateTime.of(a.toLocalDate(), it, ZONE) }?.takeIf { !it.isBefore(a) }
             val post = if (t.calculated) CALC_POST_MIN else POST_MIN
-            Win(s, a.minusMinutes(PRE_MIN), maxOf(a.plusMinutes(post), j?.plusMinutes(JAMAAT_AFTER) ?: a))
+            // Jumu'ah: khutbah, salaah and du'a run long, so keep listening 30 min more.
+            val extra = if (s.key == "dhuhr" && a.dayOfWeek == java.time.DayOfWeek.FRIDAY) 30L else 0L
+            Win(s, a.minusMinutes(PRE_MIN), maxOf(a.plusMinutes(post), j?.plusMinutes(JAMAAT_AFTER) ?: a).plusMinutes(extra))
         }
 
         fun currentWindow(t: DayTimes?, at: ZonedDateTime, only: (String) -> Boolean = { true }): Win? =
@@ -220,6 +222,9 @@ class WatchService : Service() {
     private fun onStatus(r: Result<String>) {
         val m = masjid()
         if (r.isFailure) {
+            // No way to hear the masjid: at adhaan time play the recorded adhaan straight away.
+            if (!want && recorded == null && maybeRecorded(offline = true)) return
+            if (recorded != null) return
             if (!want) post(EngineState(Phase.OFFLINE, "No connection",
                 if (Net.status(this).online) "Can't reach Livemasjid. Retrying…" else "Your phone is offline. Retrying…"))
             return
@@ -299,6 +304,8 @@ class WatchService : Service() {
         val max = prefs.maxMin
         if (prefs.mode != Mode.ADHAAN || manual || max <= 0) return
         if (System.currentTimeMillis() - playStart < max * 60_000L) return
+        // Jumu'ah plays in full: the khutbah is the point.
+        currentWindow(times(), now(), filter())?.let { if (it.salah.key == "dhuhr" && it.start.dayOfWeek == java.time.DayOfWeek.FRIDAY) return }
         val l = live
         stopAudio(); skipKey = l?.key
         post(EngineState(Phase.LIVE, "Adhaan finished", "Stopped after $max min. Plays again at the next adhaan."))
@@ -386,13 +393,13 @@ class WatchService : Service() {
     private var recorded: android.media.MediaPlayer? = null
     private var recordedKey: String? = null
 
-    /** Plays the user's recording if it's 2–15 min after the adhaan and the masjid still isn't live. */
-    private fun maybeRecorded(): Boolean {
+    /** Plays the user's recording if the masjid still isn't live 2 min after the adhaan (straight away when offline), up to 15 min. */
+    private fun maybeRecorded(offline: Boolean = false): Boolean {
         if (prefs.mode != Mode.ADHAAN || !prefs.recordedOn) return false
         val at = now()
         val w = currentWindow(times(), at, filter()) ?: return false
         val adhaan = w.start.plusMinutes(PRE_MIN.toLong())
-        if (w.key == recordedKey || at.isBefore(adhaan.plusMinutes(2)) || at.isAfter(adhaan.plusMinutes(15))) return false
+        if (w.key == recordedKey || at.isBefore(adhaan.plusMinutes(if (offline) 0 else 2)) || at.isAfter(adhaan.plusMinutes(15))) return false
         recordedKey = w.key
         val mp = runCatching {
             android.media.MediaPlayer().apply {
@@ -409,7 +416,9 @@ class WatchService : Service() {
         recorded = mp
         mp.setOnCompletionListener { stopRecorded(); post(EngineState(Phase.WAITING, "Recorded adhaan finished", "${masjid().short} will play if it goes live")) }
         mp.start()
-        post(EngineState(Phase.PLAYING, "Recorded adhaan", "${masjid().short} isn't live yet, so your recording is playing"))
+        post(EngineState(Phase.PLAYING, "Recorded adhaan",
+            if (offline) "No connection to ${masjid().short}, so your recording is playing"
+            else "${masjid().short} isn't live yet, so your recording is playing"))
         return true
     }
 
@@ -484,6 +493,7 @@ class WatchService : Service() {
     }
 
     private fun post(s: EngineState) {
+        main.post { PrayerWidget.update(this) }
         Bus.post(s)
         if (s != lastPosted && !dead) { lastPosted = s; nm.notify(NOTE_ID, notification()) }
         if (::session.isInitialized) setSessionState()

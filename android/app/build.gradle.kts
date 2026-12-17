@@ -11,8 +11,8 @@ android {
         applicationId = "app.azaan.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.10"
+        versionCode = 22
+        versionName = "1.11"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild { cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static") } }
     }
@@ -56,5 +56,6 @@ android {
 
 dependencies {
     implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-session:1.4.1")
     testImplementation("junit:junit:4.13.2")
 }
