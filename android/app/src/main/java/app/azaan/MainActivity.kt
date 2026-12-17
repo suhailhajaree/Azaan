@@ -32,7 +32,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         prefs = Prefs(this)
         dash = MainUi(findViewById(R.id.root), this)
         set = SettingsUi(findViewById(R.id.sroot), this)
-        picker = PickerUi(findViewById(R.id.picker), ::onPicked, { overlay(null) }, ::onChosen)
+        picker = PickerUi(findViewById(R.id.picker), { overlay(null) }, ::onChosen, { prefs.stars }, prefs::setStar)
         tabs = Tabs(findViewById(R.id.app)) { render() }
         tabs.select(savedInstanceState?.getInt("tab") ?: 0)
         findViewById<View>(R.id.welcomeStart).setOnClickListener {
@@ -127,7 +127,15 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     override fun onSalah(key: String, on: Boolean) { prefs.setEnabled(key, on); changed() }
     override fun onSettings() = tabs.select(1)
     override fun onSetup() = tabs.select(1)
-    override fun onAddMasjid() = onAddFav()
+    private var pickFor = "main"
+
+    /** Dashboard "Change masjid": tap one in the full list. */
+    override fun onAddMasjid() {
+        pickFor = "main"
+        picker.open(entries(listOf(prefs.current())).first(), false, "Change masjid",
+            "Tap a masjid to listen to it. Tap ☆ to keep it in your favourites.")
+        overlay(R.id.picker)
+    }
     override fun onUpdate() { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(prefs.latestUrl))) } }
     override fun onAction() {
         WatchService.send(this, if (Bus.state.busy && WatchService.instance != null) WatchService.STOP else WatchService.PLAY)
@@ -135,39 +143,45 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
 
     // First start: step 1 choose masjids, step 2 permissions.
     private fun startSetup() {
-        val dir = Directory.all(this).associateBy { it.mount }
-        val already = if (prefs.hasChosen) prefs.favs.map { dir[it.mount] ?: DirEntry(it.full, it.mount, it.type, it.location) } else emptyList()
-        picker.openSetup(already)
+        pickFor = "main"
+        picker.open(if (prefs.hasChosen) entries(listOf(prefs.current())).first() else null, true, "Choose your masjid",
+            "Assalamu alaikum! Step 1 of 2 · Pick the masjid you want to hear. Tap ☆ to save favourites for quick switching later.")
         overlay(R.id.picker)
     }
 
-    private fun onChosen(list: List<DirEntry>) {
+    private fun onChosen(e: DirEntry) {
         val old = prefs.favs.associateBy { it.mount }
-        val favs = list.map { old[it.mount] ?: Masjids.fromEntry(it) }   // keeps a board link set earlier
-        prefs.favs = favs
-        if (favs.none { it.mount == prefs.masjid }) prefs.masjid = favs.first().mount
+        val picked = old[e.mount] ?: Masjids.fromEntry(e)   // keeps a board link set earlier
+        val main = prefs.current()
+        val moved = pickFor == "main" && picked.mount != main.mount
+        if (pickFor == "backup") prefs.setMasjids(main, picked)
+        else {
+            // Picking the backup as your masjid swaps the two.
+            val b = prefs.backupMasjid()
+            prefs.setMasjids(picked, if (b?.mount == picked.mount) main else b)
+        }
         TimesRepo.refresh(this, prefs.current(), true)
-        overlay(R.id.welcome)
+        if (moved && picked.board == null)
+            Toast.makeText(this, "${picked.short}: prayer times are calculated. Add its masjid board link in Settings for exact jamaat times.", Toast.LENGTH_LONG).show()
+        if (!prefs.welcomed) { overlay(R.id.welcome); return }
+        overlay(null)
+        changed(if (moved) WatchService.MASJID else WatchService.SETTINGS)
     }
 
     // Picker
+    /** Settings "Choose a backup masjid". */
     override fun onAddFav() {
-        picker.open(prefs.favs.map { it.mount }.toSet())
+        pickFor = "backup"
+        picker.open(entries(listOfNotNull(prefs.backupMasjid())).firstOrNull(), false, "Backup masjid",
+            "Plays at salaah time if your masjid isn't broadcasting. Tap one to choose it.")
         overlay(R.id.picker)
     }
 
-    private fun onPicked(e: DirEntry) {
-        val favs = prefs.favs
-        val m = favs.firstOrNull { it.mount == e.mount } ?: Masjids.fromEntry(e).also {
-            // Full list: the oldest one that isn't playing makes room.
-            val keep = if (favs.size >= MAX_FAVS) favs.toMutableList().apply { remove(firstOrNull { f -> f.mount != prefs.masjid }) } else favs
-            prefs.favs = keep + it
-        }
-        overlay(null)
-        tabs.select(0)
-        select(m)
-        if (m.board == null) Toast.makeText(this, "Added ${m.short}. Prayer times are calculated; add its masjid board link in Settings for exact jamaat times.", Toast.LENGTH_LONG).show()
+    private fun entries(list: List<Masjid>): List<DirEntry> {
+        val dir = Directory.all(this).associateBy { it.mount }
+        return list.map { dir[it.mount] ?: DirEntry(it.full, it.mount, it.type, it.location) }
     }
+
 
     // Settings
     override fun onRemoveFav(mount: String) {

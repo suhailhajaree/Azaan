@@ -56,7 +56,7 @@ class LogicTest {
     }
 
     @Test fun backupOnlyWhenOwnMasjidSilentAtSalaahTime() {
-        val own = Live("o", "o", "1", "noorstanger"); val bak = Live("b", "b", "2", "stangermasjid")
+        val own = Live(listOf("o"), "1", "noorstanger"); val bak = Live(listOf("b"), "2", "stangermasjid")
         val none = { _: Live -> false }
         fun pick(o: Live?, b: Live?, mode: Mode = Mode.ADHAAN, manual: Boolean = false, inWin: Boolean = true, on: Boolean = true, skip: (Live) -> Boolean = none) =
             WatchService.pick(o, b, mode, manual, inWin, on, skip)
@@ -78,7 +78,8 @@ class LogicTest {
             {"listenurl":"http://livemasjid.com:8000/noorstanger","server_type":"application/ogg","stream_start":"a"},
             {"listenurl":"http://livemasjid.com:8000/noorstanger.mp3","server_type":"audio/mpeg","stream_start":"a"}]}}"""
         val l = LiveStatus.find(json, "noorstanger")!!
-        assertEquals("https://relay.livemasjid.com:8443/noorstanger.mp3", l.url)
+        assertEquals("https://relay.livemasjid.com:8443/noorstanger.mp3", l.urls[0])
+        assertEquals("http://livemasjid.com:8000/noorstanger.mp3", l.urls.last())
         assertNull(LiveStatus.find(json, "stangermasjid"))
         assertNull(LiveStatus.find("""{"icestats":{}}""", "noorstanger"))
         assertEquals("a", LiveStatus.find("""{"icestats":{"source":{"listenurl":"http://x:8000/noorstanger","server_type":"audio/ogg","stream_start":"a"}}}""", "noorstanger")!!.start)
@@ -112,6 +113,11 @@ class LogicTest {
     @Test fun shortNamesFromDirectory() {
         val m = Masjids.fromEntry(DirEntry("Masjid-un-Noor, Ladysmith, KZN", "noorlady", "Masjid", "Ladysmith"))
         assertEquals("Noor", m.short)
+        assertEquals("Accaciavile", Masjids.shortName("Accaciavile Musjid"))
+        assertEquals("Noor", Masjids.shortName("Musjid-un-Noor"))
+        assertEquals("Abdullah Bin Salaam", Masjids.shortName("Abdullah Bin Salaam Masjid - Kelvin"))
+        assertEquals("Al-Miftaah", Masjids.shortName("Al-Miftaah"))
+        assertEquals("Accaciavile", Masjid.from(org.json.JSONObject().put("m", "a").put("s", "Accaciavile Mus…").put("f", "Accaciavile Musjid")).short)
         assertEquals(Masjids.NOOR, Masjids.fromEntry(DirEntry("x", "noorstanger", "Masjid", "")))
     }
 }

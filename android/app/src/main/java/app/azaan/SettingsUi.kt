@@ -139,7 +139,9 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
     private fun favs(s: Settings) {
         val list: LinearLayout = v(R.id.favList)
         list.removeAllViews()
-        s.favs.forEachIndexed { i, f ->
+        val main = s.current
+        val shown = listOf(main) + s.favs.filter { it.mount != main.mount }.take(1)
+        shown.forEachIndexed { i, f ->
             if (i > 0) list.addView(View(ctx).apply {
                 setBackgroundColor(c(R.color.stroke))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (1 * dp).toInt())
@@ -153,10 +155,12 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 setPadding(0, (8 * dp).toInt(), 0, (8 * dp).toInt())
             }
-            val current = f.mount == s.masjid
             texts.addView(TextView(ctx).apply {
-                text = if (current) "${f.full}  ·  playing" else f.full
-                textSize = 16f; setTextColor(c(if (current) R.color.gold else R.color.ink))
+                text = if (i == 0) "YOUR MASJID" else "BACKUP"
+                textSize = 11f; letterSpacing = 0.08f; setTextColor(c(R.color.faint))
+            })
+            texts.addView(TextView(ctx).apply {
+                text = f.full; textSize = 16f; setTextColor(c(if (i == 0) R.color.gold else R.color.ink))
             })
             texts.addView(TextView(ctx).apply {
                 val src = if (f.board != null) "Live times from the masjid board" else "Calculated times · tap to add the masjid board"
@@ -166,7 +170,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
             texts.setBackgroundResource(R.drawable.bg_rowclick)
             texts.setOnClickListener { cb.onTimesLink(f) }
             row.addView(texts)
-            if (s.favs.size > 1) row.addView(android.widget.ImageView(ctx).apply {
+            if (i > 0) row.addView(android.widget.ImageView(ctx).apply {
                 setImageResource(R.drawable.ic_close)
                 imageTintList = ColorStateList.valueOf(c(R.color.muted))
                 setPadding((12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt())
@@ -177,6 +181,6 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
             })
             list.addView(row)
         }
-        v<View>(R.id.addFav).visibility = if (s.favs.size < MAX_FAVS) View.VISIBLE else View.GONE
+        v<View>(R.id.addFav).visibility = if (shown.size < 2) View.VISIBLE else View.GONE
     }
 }

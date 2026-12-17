@@ -74,16 +74,17 @@ class ScreenshotTest {
         val root = paparazzi.inflate<View>(R.layout.page_picker)
         root.visibility = View.VISIBLE
         Bus.liveMounts = setOf("noorstanger")
-        PickerUi(root, {}, {}).open(setOf("stangermasjid"))
-        root.findViewById<android.widget.EditText>(R.id.search).setText("stanger")
+        val dir = Directory.all(root.context)
+        val stars = mutableSetOf("noorstanger", "stangermasjid", dir.first { it.name.startsWith("Al-Miftaah") }.mount)
+        PickerUi(root, {}, {}, { stars }, { m, on -> if (on) stars += m else stars -= m })
+            .open(dir.first { it.mount == "noorstanger" }, false, "Change masjid", "Tap a masjid to listen to it. Tap ☆ to keep it in your favourites.")
         paparazzi.snapshot(root)
     }
 
     @Test fun dashboardFourMasjids() {
-        val favs = Masjids.defaults + Masjid("jmmmasjid", "Grey Street", "Juma Masjid Grey Street", "Durban") +
-            Masjid("westvillejamaat", "Westville", "Westville Jamaat", "Westville")
-        app(0, EngineState(Phase.WAITING, "Listening for Esha", "Grey Street isn't live yet"),
-            base.copy(masjid = "jmmmasjid", favs = favs), 0)
+        val favs = listOf(Masjid("almiftaah", Masjids.shortName("Al-Miftaah"), "Al-Miftaah", "Kenwyn"), Masjids.NOOR)
+        app(0, EngineState(Phase.WAITING, "Listening for Esha", "Al-Miftaah isn't live yet"),
+            base.copy(masjid = "almiftaah", favs = favs), 0)
     }
 
     @Test fun setupChooseMasjids() {
@@ -91,7 +92,8 @@ class ScreenshotTest {
         root.visibility = View.VISIBLE
         Bus.liveMounts = setOf("noorstanger")
         val noor = Directory.all(root.context).first { it.mount == "noorstanger" }
-        PickerUi(root, {}, {}, {}).openSetup(listOf(noor))
+        PickerUi(root, {}, {}, { emptySet() }, { _, _ -> }).open(noor, true, "Choose your masjid",
+            "Assalamu alaikum! Step 1 of 2 · Pick the masjid you want to hear. Tap ☆ to save favourites for quick switching later.")
         paparazzi.snapshot(root)
     }
 

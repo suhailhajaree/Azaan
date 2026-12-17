@@ -44,10 +44,13 @@ class MainUi(private val root: View, private val cb: Callbacks) {
         val keys = s.favs.map { it.mount + "|" + it.short }
         if (keys != segFor) {
             box.removeAllViews(); segFor = keys
-            segMasjid = Seg(box, s.favs.map { it.mount to it.short }, if (s.favs.size > 2) 14f else 17f) { cb.onMasjid(it) }
+            segMasjid = Seg(box, s.favs.map { it.mount to it.short }, if (s.favs.size > 2) 15f else 17f) { cb.onMasjid(it) }
         }
-        box.visibility = if (s.favs.size > 1) View.VISIBLE else View.GONE
+        v<View>(R.id.segScroll).visibility = View.GONE   // one masjid at a time; "Change masjid" switches
         segMasjid?.select(m.mount)
+        // Keep the selected masjid in view when the row scrolls.
+        val idx = s.favs.indexOfFirst { it.mount == m.mount }
+        if (idx >= 0) box.post { box.getChildAt(idx)?.let { v<android.widget.HorizontalScrollView>(R.id.segScroll).smoothScrollTo((it.left - 40).coerceAtLeast(0), 0) } }
         v<TextView>(R.id.masjidName).text = m.full
         val date = at.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH))
         v<TextView>(R.id.date).text = listOfNotNull(m.location.ifBlank { null }, date, times?.hijri()).joinToString(" · ")

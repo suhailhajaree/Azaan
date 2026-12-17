@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Livemasjid publishes plain-HTTP stream addresses for media players (port 8000); allow those only. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">livemasjid.com</domain>
+    </domain-config>
+</network-security-config>

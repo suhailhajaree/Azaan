@@ -12,13 +12,17 @@ val MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
 /** A segmented control drawn into an empty LinearLayout. */
 class Seg(box: LinearLayout, private val items: List<Pair<String, String>>, size: Float = 14f, pick: (String) -> Unit) {
+    private val dp = box.context.resources.displayMetrics.density
     private val ctx = box.context
     private val views: List<TextView> = items.map { (key, label) ->
         TextView(ctx).apply {
             text = label
             textSize = size
             gravity = Gravity.CENTER
-            minHeight = (44 * ctx.resources.displayMetrics.density).toInt()
+            minHeight = (44 * dp).toInt()
+            setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+            // Fills the width when the labels fit; otherwise each keeps its size and the row scrolls sideways.
+            setPadding((16 * dp).toInt(), 0, (16 * dp).toInt(), 0)
             typeface = MEDIUM
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             isClickable = true

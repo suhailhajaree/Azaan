@@ -15,8 +15,12 @@ data class Masjid(val mount: String, val short: String, val full: String, val lo
     val id get() = mount
     fun json() = JSONObject().put("m", mount).put("s", short).put("f", full).put("l", location).put("t", type).put("b", board ?: "")
     companion object {
-        fun from(o: JSONObject) = Masjid(o.getString("m"), o.optString("s"), o.optString("f"), o.optString("l"),
-            o.optString("t", "Masjid"), o.optString("b").ifBlank { null })
+        fun from(o: JSONObject): Masjid {
+            val full = o.optString("f")
+            // 1.3 cut long names ("Accaciavile Mus…"); tidy those when read.
+            val short = o.optString("s").let { if (it.endsWith("…") && full.isNotBlank()) Masjids.shortName(full) else it }
+            return Masjid(o.getString("m"), short, full, o.optString("l"), o.optString("t", "Masjid"), o.optString("b").ifBlank { null })
+        }
     }
 }
 
@@ -26,12 +30,21 @@ object Masjids {
     val defaults = listOf(NOOR, JAMIA)
     private val known = defaults.associateBy { it.mount }
 
+    private val WORD = Regex("^(masjid|musjid|masjed|musjed|mosque)(-un-|-ul-|-e-)?$", RegexOption.IGNORE_CASE)
+
+    /** "Accaciavile Musjid" → "Accaciavile", "Musjid-un-Noor" → "Noor", "Abdullah Bin Salaam Masjid - Kelvin" → "Abdullah Bin Salaam". */
+    fun shortName(full: String): String {
+        val base = full.substringBefore(" - ").trim()
+        val words = base.replace(Regex("^(Masjid|Musjid|Masjed|Musjed)-(un|ul|e)-", RegexOption.IGNORE_CASE), "")
+            .split(Regex("\\s+")).filter { it.isNotEmpty() && !WORD.matches(it) }
+        return words.joinToString(" ").ifBlank { base }
+    }
+
     /** Builds a saved masjid from a directory entry, using a known board where we have one. */
     fun fromEntry(e: DirEntry): Masjid = known[e.mount] ?: run {
         val parts = e.name.split(',').map { it.trim() }.filter { it.isNotEmpty() }
         val first = parts.firstOrNull() ?: e.mount
-        val short = first.replace(Regex("^(Masjid|Musjid|Masjed|Musjed)(-un-|\\s+)", RegexOption.IGNORE_CASE), "")
-            .ifBlank { first }.let { if (it.length > 16) it.take(15).trimEnd() + "…" else it }
+        val short = shortName(first)
         val town = parts.drop(1).firstOrNull { !it.equals("RSA", true) && !it.equals("KZN", true) && it.length > 2 }
             ?: e.location.split(',').map { it.trim() }.getOrNull(1) ?: ""
         Masjid(e.mount, short, first, town, e.type)
@@ -54,7 +67,6 @@ data class Settings(
 }
 
 val SALAH_KEYS = listOf("fajr", "dhuhr", "asr", "maghrib", "esha")
-const val MAX_FAVS = 4
 
 class Prefs(ctx: Context) {
     private val p = ctx.applicationContext.getSharedPreferences("azaan", Context.MODE_PRIVATE)
@@ -71,7 +83,20 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putString("favs", JSONArray(v.map { it.json() }).toString()).apply()
 
     fun current() = favs.firstOrNull { it.mount == masjid } ?: favs.first()
-    fun backups() = if (backup) favs.filter { it.mount != current().mount } else emptyList()
+    /** ★ favourites (Livemasjid mounts), shown at the top of the masjid list. Starts with the masjids saved in 1.3. */
+    var stars: Set<String>
+        get() = p.getString("stars", null)?.let { s -> runCatching { JSONArray(s).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrNull() }?.toSet()
+            ?: emptySet()
+        set(v) = p.edit().putString("stars", JSONArray(v.toList()).toString()).apply()
+    fun setStar(mount: String, on: Boolean) { stars = if (on) stars + mount else stars - mount }
+
+    /** The optional backup: the one saved masjid that isn't the current one (1.3 allowed up to four). */
+    fun backupMasjid() = favs.firstOrNull { it.mount != current().mount }
+    /** Your masjid, then the backup if any. */
+    fun setMasjids(main: Masjid, backup: Masjid?) {
+        favs = listOfNotNull(main, backup?.takeIf { it.mount != main.mount }); masjid = main.mount
+    }
+    fun backups() = if (backup) listOfNotNull(backupMasjid()) else emptyList()
 
     var mode: Mode
         get() = runCatching { Mode.valueOf(p.getString("mode", "ADHAAN")!!) }.getOrDefault(Mode.ADHAAN)
@@ -140,6 +165,12 @@ class Prefs(ctx: Context) {
 
     fun settings() = Settings(masjid, mode, maxMin, output, setVolume, volumePct, muted,
         SALAH_KEYS.associateWith { enabled(it) }, SALAH_KEYS.associateWith { vol(it) }, backup, missedAlert, favs)
+
+    init {
+        // 1.3/1.4 kept up to four masjids: they become favourites; one masjid plus one backup stay selected.
+        if (!p.contains("stars") && hasChosen) stars = favs.map { it.mount }.toSet()
+        if (favs.size > 2) setMasjids(current(), backupMasjid())
+    }
 }
 
 enum class Phase { OFF, RESTING, WAITING, LIVE, CONNECTING, PLAYING, RECONNECTING, OFFLINE }

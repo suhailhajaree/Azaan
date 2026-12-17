@@ -54,8 +54,8 @@ object Setup {
         if (Build.VERSION.SDK_INT >= 31 && !ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
             s += Step("alarm", "Alarms on time", "Lets Pocket Masjid wake up just before each adhaan.", false, "Allow")
         if (isSamsung)
-            s += Step("samsung", "Samsung: never sleeping",
-                "Opens Battery. Tap Background usage limits → Never sleeping apps → + and pick Pocket Masjid. Then come back and tap Done.",
+            s += Step("samsung", "Samsung: battery Unrestricted",
+                "Opens Pocket Masjid's app info. Tap Battery → Unrestricted, then come back and tap Done.",
                 prefs.samsungDone, if (prefs.samsungDone) "" else "Open")
         return s
     }
@@ -69,8 +69,6 @@ object Setup {
                 Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             "alarm" -> if (Build.VERSION.SDK_INT >= 31) open(a, Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${a.packageName}")))
             "samsung" -> open(a,
-                Intent().setComponent(ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity")),
-                Intent().setComponent(ComponentName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity")),
                 Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${a.packageName}")))
         }
     }

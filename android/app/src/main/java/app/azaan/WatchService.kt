@@ -129,7 +129,10 @@ class WatchService : Service() {
     private var lastPosted: EngineState? = null
 
     private val tickR = Runnable { tick() }
-    private val retryR = Runnable { retryPending = false; if (want && live != null) startAudio(retry % 2 == 0) }
+    private var src = 0        // which of live.urls is playing
+    private var goodSrc = 0    // the last one that worked: tried first next time
+    private var lastError = ""
+    private val retryR = Runnable { retryPending = false; live?.let { if (want) startAudio((goodSrc + retry) % it.urls.size) } }
 
     private fun masjid() = prefs.current()
     private fun playing() = prefs.favs.firstOrNull { it.mount == live?.mount } ?: masjid()
@@ -247,7 +250,7 @@ class WatchService : Service() {
         if (pick != null) {
             live = pick
             if (pick.mount != m.mount) playedBackup = b
-            startAudio(false)
+            startAudio(goodSrc)
             return
         }
         live = own
@@ -286,7 +289,7 @@ class WatchService : Service() {
     }
 
     /** Switch to another broadcast without counting it as a new listening session. */
-    private fun restart() { retry = 0; startAudio(false) }
+    private fun restart() { retry = 0; startAudio(goodSrc) }
 
     private fun limit() {
         val max = prefs.maxMin
@@ -312,14 +315,18 @@ class WatchService : Service() {
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying && want) {
-                retry = 0
+                retry = 0; goodSrc = src; lastError = ""
                 val p = playing()
                 post(EngineState(Phase.PLAYING, "Playing live",
                     if (p.id != masjid().id) "${p.full} · backup, ${masjid().short} isn't live" else p.full))
                 setSessionState()
             }
         }
-        override fun onPlayerError(error: PlaybackException) { main.post { drop() } }
+        override fun onPlayerError(error: PlaybackException) {
+            val cause = generateSequence(error.cause) { it.cause }.lastOrNull()
+            lastError = error.errorCodeName.removePrefix("ERROR_CODE_") + (cause?.let { " · " + it.javaClass.simpleName } ?: "")
+            main.post { drop() }
+        }
         override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) main.post { drop() } }
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             // Headphones/car disconnected: stop rather than switch to the loudspeaker.
@@ -327,8 +334,9 @@ class WatchService : Service() {
         }
     }
 
-    private fun startAudio(alt: Boolean) {
+    private fun startAudio(index: Int) {
         val l = live ?: return
+        src = index.coerceIn(0, l.urls.size - 1)
         main.removeCallbacks(retryR)
         if (!want) { playStart = System.currentTimeMillis(); retry = 0; if (prefs.setVolume) applySystemVolume() }
         want = true; lastPos = -1; stalls = 0
@@ -342,7 +350,7 @@ class WatchService : Service() {
         p.addListener(listener)
         applyOutput(p)
         p.volume = if (prefs.muted) 0f else 1f
-        p.setMediaItem(MediaItem.fromUri(if (alt) l.fallback else l.url))
+        p.setMediaItem(MediaItem.fromUri(l.urls[src]))
         p.prepare()
         p.playWhenReady = true
         player = p
@@ -355,8 +363,11 @@ class WatchService : Service() {
         retryPending = true
         releasePlayer()
         retry++
-        val wait = minOf(30, 1 shl minOf(retry, 5))
-        post(EngineState(Phase.RECONNECTING, "Reconnecting…", "Stream dropped. Trying again in $wait s"))
+        val n = live?.urls?.size ?: 1
+        // Try the other servers straight away; back off only once all of them have failed.
+        val wait = if (retry % n != 0) 1 else minOf(30, 1 shl minOf(retry / n, 5))
+        val why = if (lastError.isNotBlank()) " ($lastError)" else ""
+        post(EngineState(Phase.RECONNECTING, "Reconnecting…", "Trying server ${(goodSrc + retry) % n + 1} of $n in $wait s$why"))
         main.postDelayed(retryR, wait * 1000L)
     }
 
@@ -374,7 +385,7 @@ class WatchService : Service() {
 
     private fun playNow() {
         manual = true; manualAt = System.currentTimeMillis(); skipKey = null
-        if (live?.mount == masjid().mount && !want) startAudio(false)
+        if (live?.mount == masjid().mount && !want) startAudio(goodSrc)
         else if (!want) post(EngineState(Phase.WAITING, "Waiting to play", "Checking ${masjid().short}…"))
         tick()
     }

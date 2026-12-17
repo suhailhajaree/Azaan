@@ -41,11 +41,11 @@
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_seg"
                 android:gravity="center"
-                android:text="+  Add a masjid or Aalim"
+                android:text="+  Choose a backup masjid"
                 android:textColor="@color/gold"
                 android:textSize="15sp"
                 android:fontFamily="sans-serif-medium" />
-            <TextView style="@style/Help" android:text="Up to 4. Switch between them on the Dashboard. For exact times, add the masjid's MasjidBoard Live link; otherwise times are calculated for its area." />
+            <TextView style="@style/Help" android:text="Change your masjid on the Dashboard. A backup plays at salaah time when your masjid isn't broadcasting. Tap a masjid to add its MasjidBoard Live link for exact times; otherwise times are calculated for its area." />
         </LinearLayout>
 
         <!-- When to play -->
@@ -148,7 +148,7 @@
             android:layout_marginTop="26dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.2"
-            android:text="Pocket Masjid 1.4 · Salaah times from MasjidBoard Live\nLive audio from Livemasjid"
+            android:text="Pocket Masjid 1.5 · Salaah times from MasjidBoard Live\nLive audio from Livemasjid"
             android:textColor="@color/faint"
             android:textSize="12sp" />
     </LinearLayout>

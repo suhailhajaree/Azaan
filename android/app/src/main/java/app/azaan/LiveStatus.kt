@@ -3,7 +3,8 @@ package app.azaan
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Live(val url: String, val fallback: String, val start: String, val mount: String) {
+/** A live broadcast. [urls] are the same stream from different servers, tried in turn. */
+data class Live(val urls: List<String>, val start: String, val mount: String) {
     val key get() = "$mount|$start"
 }
 
@@ -40,6 +41,8 @@ object LiveStatus {
             if (file == null || mp3) { file = f; start = s.optString("stream_start", "") }
         }
         file ?: return null
-        return Live("https://relay.livemasjid.com:8443/$file", "https://livemasjid.com:8443/$file", start, mount)
+        // Secure relay first, then the origin server, then the plain address Livemasjid publishes for media players.
+        return Live(listOf("https://relay.livemasjid.com:8443/$file", "https://livemasjid.com:8443/$file",
+            "http://livemasjid.com:8000/$file"), start, mount)
     }
 }

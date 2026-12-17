@@ -13,19 +13,20 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
-import android.widget.Toast
 import java.util.concurrent.Executors
 
 /**
- * Every Livemasjid stream, searchable. Two uses:
- * - add one masjid to "My masjids" ([open]), tap to add;
- * - first start ([openSetup]): tick up to [MAX_FAVS] and press Continue.
+ * Every Livemasjid stream, searchable, with the user's ★ favourites on top. One masjid is selected at a time.
+ * - first start (firstRun): tap one, then Continue;
+ * - change masjid / choose a backup: one tap and it's done.
+ * The star on each row adds or removes a favourite.
  */
 class PickerUi(
     private val root: View,
-    private val onPick: (DirEntry) -> Unit,
     private val onBack: () -> Unit,
-    private val onSetupDone: (List<DirEntry>) -> Unit = {},
+    private val onChosen: (DirEntry) -> Unit,
+    private val stars: () -> Set<String>,
+    private val onStar: (String, Boolean) -> Unit,
 ) {
     private val ctx = root.context
     private val dp = ctx.resources.displayMetrics.density
@@ -36,40 +37,30 @@ class PickerUi(
     private val count: TextView = v(R.id.pickerCount)
     private val done: TextView = v(R.id.pickerDone)
     private var type: String? = "Masjid"
-    private var shown: List<DirEntry> = emptyList()
-    private var saved: Set<String> = emptySet()
-    private var pinned: Set<String> = emptySet()   // listed first (chosen before the list opened)
-    private var setup = false
-    private val chosen = LinkedHashMap<String, DirEntry>()
+    private var firstRun = false
+    private var selected: DirEntry? = null
     private val io = Executors.newSingleThreadExecutor()
 
+    /** A list row: a section heading or a stream. */
+    private sealed class Item {
+        data class Head(val text: String) : Item()
+        data class Row(val e: DirEntry, val fav: Boolean) : Item()
+    }
+    private var items: List<Item> = emptyList()
+
     private val adapter = object : BaseAdapter() {
-        override fun getCount() = shown.size
-        override fun getItem(i: Int) = shown[i]
+        override fun getCount() = items.size
+        override fun getItem(i: Int) = items[i]
         override fun getItemId(i: Int) = i.toLong()
-        override fun getView(i: Int, convert: View?, parent: ViewGroup): View {
-            val row = (convert as? LinearLayout) ?: newRow()
-            val e = shown[i]
-            val texts = row.getChildAt(0) as LinearLayout
-            val picked = setup && e.mount in chosen
-            (texts.getChildAt(0) as TextView).apply {
-                text = tidy(e.name); setTextColor(c(if (picked) R.color.gold else R.color.ink))
-            }
-            (texts.getChildAt(1) as TextView).text = e.location.ifBlank { typeLabel(e.type) }
-            (row.getChildAt(1) as TextView).apply {
-                when {
-                    !setup && e.mount in saved -> { text = "Saved"; setTextColor(c(R.color.muted)); visibility = View.VISIBLE }
-                    e.mount in Bus.liveMounts -> { text = "● Live"; setTextColor(c(R.color.live)); visibility = View.VISIBLE }
-                    else -> visibility = View.GONE
-                }
-            }
-            (row.getChildAt(2) as ImageView).apply {
-                visibility = if (setup) View.VISIBLE else View.GONE
-                setImageResource(if (picked) R.drawable.ic_check else R.drawable.ic_todo)
-                imageTintList = ColorStateList.valueOf(c(if (picked) R.color.gold else R.color.faint))
-            }
-            row.contentDescription = tidy(e.name) + if (picked) ", selected" else ""
-            return row
+        override fun getViewTypeCount() = 2
+        override fun getItemViewType(i: Int) = if (items[i] is Item.Head) 0 else 1
+        override fun isEnabled(i: Int) = items[i] is Item.Row
+        override fun getView(i: Int, convert: View?, parent: ViewGroup): View = when (val it = items[i]) {
+            is Item.Head -> ((convert as? TextView) ?: TextView(ctx).apply {
+                textSize = 12f; letterSpacing = 0.08f; typeface = MEDIUM; setTextColor(c(R.color.gold))
+                setPadding(0, px(18), 0, px(6))
+            }).apply { text = it.text }
+            is Item.Row -> bindRow((convert as? LinearLayout) ?: newRow(), it)
         }
     }
 
@@ -85,25 +76,39 @@ class PickerUi(
         })
         v<ListView>(R.id.results).apply {
             adapter = this@PickerUi.adapter
-            setOnItemClickListener { _, _, i, _ -> if (setup) toggle(shown[i]) else onPick(shown[i]) }
+            setOnItemClickListener { _, _, i, _ ->
+                val e = (items[i] as? Item.Row)?.e ?: return@setOnItemClickListener
+                if (firstRun) { selected = e; this@PickerUi.adapter.notifyDataSetChanged(); updateDone() }
+                else onChosen(e)   // one tap changes it
+            }
         }
-        done.setOnClickListener { if (chosen.isNotEmpty()) onSetupDone(chosen.values.toList()) }
+        done.setOnClickListener { selected?.let(onChosen) }
     }
 
-    private fun toggle(e: DirEntry) {
-        if (chosen.remove(e.mount) == null) {
-            if (chosen.size >= MAX_FAVS) {
-                Toast.makeText(ctx, "You can choose up to $MAX_FAVS. Untick one first.", Toast.LENGTH_SHORT).show(); return
-            }
-            chosen[e.mount] = e
+    private fun bindRow(row: LinearLayout, item: Item.Row): View {
+        val e = item.e
+        val picked = e.mount == selected?.mount
+        val texts = row.getChildAt(0) as LinearLayout
+        (texts.getChildAt(0) as TextView).apply {
+            text = tidy(e.name); setTextColor(c(if (picked) R.color.gold else R.color.ink))
         }
-        adapter.notifyDataSetChanged(); updateDone()
+        (texts.getChildAt(1) as TextView).text =
+            (if (picked) "Selected · " else "") + e.location.ifBlank { typeLabel(e.type) }
+        (row.getChildAt(1) as TextView).visibility = if (e.mount in Bus.liveMounts) View.VISIBLE else View.GONE
+        (row.getChildAt(2) as ImageView).apply {
+            setImageResource(if (item.fav) R.drawable.ic_star else R.drawable.ic_star_outline)
+            imageTintList = ColorStateList.valueOf(c(if (item.fav) R.color.gold else R.color.faint))
+            contentDescription = if (item.fav) "Remove ${tidy(e.name)} from favourites" else "Add ${tidy(e.name)} to favourites"
+            setOnClickListener { onStar(e.mount, !item.fav); filter() }
+        }
+        row.contentDescription = tidy(e.name) + if (picked) ", selected" else ""
+        return row
     }
 
     private fun updateDone() {
-        val n = chosen.size
-        done.text = when (n) { 0 -> "Choose at least one"; 1 -> "Continue with 1 masjid"; else -> "Continue with $n masjids" }
-        done.alpha = if (n == 0) 0.45f else 1f
+        val e = selected
+        done.text = if (e == null) "Choose a masjid" else "Continue with " + Masjids.shortName(tidy(e.name).substringBefore(','))
+        done.alpha = if (e == null) 0.45f else 1f
     }
 
     /** "Masjid Noor, Stanger, Kzn, RSA" → "Masjid Noor, Stanger" */
@@ -116,7 +121,8 @@ class PickerUi(
 
     private fun newRow() = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = px(64); setPadding(0, px(8), 0, px(8))
+        minimumHeight = px(64); setPadding(0, px(6), 0, px(6))
+        descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -125,41 +131,30 @@ class PickerUi(
                 textSize = 13f; setTextColor(c(R.color.muted)); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             })
         })
-        addView(TextView(ctx).apply { textSize = 13f; typeface = MEDIUM; setPadding(px(10), 0, 0, 0) })
+        addView(TextView(ctx).apply {
+            text = "● Live"; textSize = 13f; typeface = MEDIUM; setTextColor(c(R.color.live)); setPadding(px(10), 0, 0, 0)
+        })
         addView(ImageView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(px(24), px(24)).apply { marginStart = px(12) }
+            layoutParams = LinearLayout.LayoutParams(px(48), px(48)).apply { marginStart = px(4) }
+            setPadding(px(12), px(12), px(12), px(12))
+            setBackgroundResource(R.drawable.bg_round)
         })
     }
 
-    private fun mode(setup: Boolean) {
-        this.setup = setup
-        v<TextView>(R.id.pickerTitle).text = if (setup) "Choose your masjids" else "Add a masjid"
-        v<View>(R.id.pickerBack).visibility = if (setup) View.GONE else View.VISIBLE
-        v<TextView>(R.id.pickerHint).apply {
-            visibility = if (setup) View.VISIBLE else View.GONE
-            text = "Assalamu alaikum! Step 1 of 2 · Tick the masjids you want to hear, up to $MAX_FAVS. You can change them later."
-        }
-        done.visibility = if (setup) View.VISIBLE else View.GONE
+    /**
+     * Opens the list. [current] is shown as selected; [firstRun] needs a Continue press, otherwise a tap chooses.
+     */
+    fun open(current: DirEntry?, firstRun: Boolean, title: String, hint: String) {
+        this.firstRun = firstRun; selected = current
+        v<TextView>(R.id.pickerTitle).text = title
+        v<View>(R.id.pickerBack).visibility = if (firstRun) View.GONE else View.VISIBLE
+        v<TextView>(R.id.pickerHint).apply { visibility = View.VISIBLE; text = hint }
+        done.visibility = if (firstRun) View.VISIBLE else View.GONE
+        updateDone()
         search.setText("")
-        refreshLive()
-    }
-
-    /** Add one masjid; [saved] are the mounts already in My masjids. */
-    fun open(saved: Set<String>) {
-        this.saved = saved; pinned = emptySet()
-        mode(false)
-    }
-
-    /** First start: choose up to four; [already] are ticked to begin with. */
-    fun openSetup(already: List<DirEntry>) {
-        chosen.clear(); already.take(MAX_FAVS).forEach { chosen[it.mount] = it }
-        pinned = chosen.keys.toSet()
-        mode(true); updateDone()
-    }
-
-    /** Find out what's live right now, so the list can show it. */
-    private fun refreshLive() {
         filter()
+        v<ListView>(R.id.results).setSelection(0)
+        // Find out what's live right now, so the list can show it.
         io.execute {
             runCatching { LiveStatus.liveMounts(LiveStatus.fetch()) }.onSuccess { m ->
                 Bus.liveMounts = m; root.post { filter() }
@@ -169,12 +164,22 @@ class PickerUi(
 
     private fun filter() {
         val all = Directory.all(ctx)
-        shown = Directory.search(all, search.text.toString(), type).sortedWith(
-            compareByDescending<DirEntry> { it.mount in pinned }
-                .thenByDescending { it.mount in Bus.liveMounts }
-                .thenBy { it.name.lowercase() })
-        val live = shown.count { it.mount in Bus.liveMounts }
-        count.text = "${shown.size} found" + if (live > 0) " · $live live now" else ""
+        val q = search.text.toString()
+        val stars = stars()
+        val order = compareByDescending<DirEntry> { it.mount in Bus.liveMounts }.thenBy { it.name.lowercase() }
+        val favs = Directory.search(all, q, null).filter { it.mount in stars }.sortedWith(order)
+        val rest = Directory.search(all, q, type).filter { it.mount !in stars }.sortedWith(order)
+        items = buildList {
+            if (favs.isNotEmpty()) {
+                add(Item.Head("★  FAVOURITES"))
+                favs.forEach { add(Item.Row(it, true)) }
+                add(Item.Head(when (type) { "Aalim" -> "ALL ULEMA"; "Institution" -> "ALL OTHERS"; else -> "ALL MASJIDS" }))
+            }
+            rest.forEach { add(Item.Row(it, false)) }
+        }
+        val live = (favs + rest).count { it.mount in Bus.liveMounts }
+        count.text = "${favs.size + rest.size} found" + (if (live > 0) " · $live live now" else "") +
+            if (favs.isEmpty() && q.isBlank()) " · tap ☆ to add a favourite" else ""
         adapter.notifyDataSetChanged()
     }
 }
