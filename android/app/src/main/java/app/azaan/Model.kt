@@ -198,6 +198,12 @@ class Prefs(ctx: Context) {
         // 1.3/1.4 kept up to four masjids: they become favourites; one masjid plus one backup stay selected.
         if (!p.contains("stars") && hasChosen) stars = favs.map { it.mount }.toSet()
         if (favs.size > 2) setMasjids(current(), backupMasjid())
+        // 1.8.1: the 1.5 trim could leave an unrelated backup; Noor and Jaamia back each other up.
+        if (!p.getBoolean("backupFix", false)) {
+            val pair = when (current().mount) { Masjids.NOOR.mount -> Masjids.JAMIA; Masjids.JAMIA.mount -> Masjids.NOOR; else -> null }
+            if (pair != null && backupMasjid()?.mount != pair.mount) setMasjids(current(), pair)
+            p.edit().putBoolean("backupFix", true).apply()
+        }
     }
 }
 

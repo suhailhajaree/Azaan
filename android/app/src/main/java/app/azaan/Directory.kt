@@ -32,8 +32,12 @@ object Directory {
     fun all(ctx: Context): List<DirEntry> {
         cache?.let { return it }
         val f = File(ctx.filesDir, "directory.json")
-        val raw = if (f.exists()) f.readText() else ctx.assets.open("directory.json").bufferedReader().use { it.readText() }
-        return fromJson(raw).also { cache = it }
+        val bundled = fromJson(ctx.assets.open("directory.json").bufferedReader().use { it.readText() })
+        if (!f.exists()) return bundled.also { cache = it }
+        // A refreshed list (from the home page) has no positions: take them from the bundled list.
+        val pos = bundled.filter { it.lat != null }.associateBy { it.mount }
+        val fresh = runCatching { fromJson(f.readText()) }.getOrNull() ?: return bundled.also { cache = it }
+        return fresh.map { e -> if (e.lat == null) pos[e.mount]?.let { e.copy(lat = it.lat, lng = it.lng) } ?: e else e }.also { cache = it }
     }
 
     fun refresh(ctx: Context) {
