@@ -13,6 +13,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        Reminders.schedule(ctx)
         if (Prefs(ctx).mode != Mode.OFF) WatchService.send(ctx, WatchService.TICK)
     }
 }

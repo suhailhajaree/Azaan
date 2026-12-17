@@ -150,7 +150,7 @@ object TimesRepo {
                 val raw = if (m.board != null) get("https://masjidboardlive.com/boards/api/board.php?id=${URLEncoder.encode(m.board, "UTF-8")}")
                     else aladhan(m.location)
                 val ok = if (m.board != null) JSONObject(raw).optBoolean("ok") else JSONObject(raw).optInt("code") == 200
-                if (ok) { prefs.saveTimes(m.mount, raw); Bus.notifyAll() }
+                if (ok) { prefs.saveTimes(m.mount, raw); Bus.notifyAll(); Reminders.schedule(ctx) }
             }
         }
     }

@@ -62,6 +62,9 @@ data class Settings(
     val backup: Boolean = true,
     val missedAlert: Boolean = true,
     val favs: List<Masjid> = Masjids.defaults,
+    val remind: Boolean = false,
+    val remindMin: Int = 5,
+    val remindSound: String = "beep",
 ) {
     val current get() = favs.firstOrNull { it.mount == masjid } ?: favs.first()
 }
@@ -119,6 +122,18 @@ class Prefs(ctx: Context) {
     var backup: Boolean
         get() = p.getBoolean("backup", true)
         set(v) = p.edit().putBoolean("backup", v).apply()
+    // Salaah reminders (notifications, also shown on a paired watch)
+    var remind: Boolean
+        get() = p.getBoolean("remind", false)
+        set(v) = p.edit().putBoolean("remind", v).apply()
+    var remindMin: Int
+        get() = p.getInt("remindMin", 5)
+        set(v) = p.edit().putInt("remindMin", v).apply()
+    /** One of [Reminders.SOUNDS] keys, or "vibrate". */
+    var remindSound: String
+        get() = p.getString("remindSound", "beep")!!
+        set(v) = p.edit().putString("remindSound", v).apply()
+
     var missedAlert: Boolean
         get() = p.getBoolean("missedAlert", true)
         set(v) = p.edit().putBoolean("missedAlert", v).apply()
@@ -164,7 +179,8 @@ class Prefs(ctx: Context) {
         if (System.currentTimeMillis() - p.getLong("missedAt", 0) < 6 * 3600_000L) p.getString("missed", null) else null
 
     fun settings() = Settings(masjid, mode, maxMin, output, setVolume, volumePct, muted,
-        SALAH_KEYS.associateWith { enabled(it) }, SALAH_KEYS.associateWith { vol(it) }, backup, missedAlert, favs)
+        SALAH_KEYS.associateWith { enabled(it) }, SALAH_KEYS.associateWith { vol(it) }, backup, missedAlert, favs,
+        remind, remindMin, remindSound)
 
     init {
         // 1.3/1.4 kept up to four masjids: they become favourites; one masjid plus one backup stay selected.

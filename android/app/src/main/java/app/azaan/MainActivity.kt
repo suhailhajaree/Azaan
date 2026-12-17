@@ -51,6 +51,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         TimesRepo.refresh(this, prefs.current())
         Directory.refresh(this)
         Updates.check(this)
+        Reminders.schedule(this)
         handler.post(clock)
     }
 
@@ -161,6 +162,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
             prefs.setMasjids(picked, if (b?.mount == picked.mount) main else b)
         }
         TimesRepo.refresh(this, prefs.current(), true)
+        Reminders.schedule(this)
         if (moved && picked.board == null)
             Toast.makeText(this, "${picked.short}: prayer times are calculated. Add its masjid board link in Settings for exact jamaat times.", Toast.LENGTH_LONG).show()
         if (!prefs.welcomed) { overlay(R.id.welcome); return }
@@ -235,4 +237,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     override fun onSalahVol(key: String, pct: Int) { prefs.setVol(key, pct) }
     override fun onBackup(on: Boolean) { prefs.backup = on; changed() }
     override fun onMissedAlert(on: Boolean) { prefs.missedAlert = on; render() }
+    override fun onRemind(on: Boolean) { prefs.remind = on; Reminders.schedule(this); render() }
+    override fun onRemindMin(min: Int) { prefs.remindMin = min; Reminders.schedule(this); render() }
+    override fun onRemindSound(key: String) { prefs.remindSound = key; Reminders.preview(this, key); render() }
 }

@@ -27,6 +27,7 @@ class ScreenshotTest {
         override fun onSetVolume(on: Boolean) {}; override fun onVolume(pct: Int) {}; override fun onMute(on: Boolean) {}
         override fun onSalah(key: String, on: Boolean) {}; override fun onSalahVol(key: String, pct: Int) {}
         override fun onBackup(on: Boolean) {}; override fun onMissedAlert(on: Boolean) {}
+        override fun onRemind(on: Boolean) {}; override fun onRemindMin(min: Int) {}; override fun onRemindSound(key: String) {}
         override fun onStep(key: String) {}; override fun onSamsungDone() {}
         override fun onAddFav() {}; override fun onRemoveFav(mount: String) {}; override fun onTimesLink(m: Masjid) {}
     }

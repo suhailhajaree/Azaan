@@ -1,0 +1,105 @@
+package app.azaan
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.os.Build
+import android.app.Notification
+
+/** Salaah reminders: a notification at (or a few minutes before) each adhaan. Paired watches show it too. */
+object Reminders {
+    private const val ID = 9
+    private const val CH_VIBRATE = "remind_vibrate"
+
+    /** Plain alert sounds (no music, no adhaan): key to (label, sound file). */
+    val SOUNDS = linkedMapOf(
+        "beep" to ("Beep beep" to R.raw.beep),
+        "pulse" to ("Quick pulse" to R.raw.pulse),
+        "chime" to ("Two-note chime" to R.raw.chime),
+        "bell" to ("Soft bell" to R.raw.bell),
+        "soft" to ("Gentle tone" to R.raw.soft),
+    )
+
+    fun uri(ctx: Context, res: Int): android.net.Uri = android.net.Uri.parse("android.resource://${ctx.packageName}/$res")
+
+    /** Plays a sound once, for choosing in Settings. */
+    fun preview(ctx: Context, key: String) {
+        val res = SOUNDS[key]?.second ?: return
+        runCatching { android.media.RingtoneManager.getRingtone(ctx, uri(ctx, res))?.play() }
+    }
+
+    /** Android fixes a channel's sound when it is created, so each sound has its own channel. */
+    private fun channel(ctx: Context, nm: NotificationManager, key: String): String {
+        val res = SOUNDS[key]?.second
+        if (res == null) {
+            nm.createNotificationChannel(NotificationChannel(CH_VIBRATE, "Salaah reminders · vibrate only", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null); enableVibration(true); vibrationPattern = longArrayOf(0, 400, 200, 400)
+            })
+            return CH_VIBRATE
+        }
+        val id = "remind_$key"
+        nm.createNotificationChannel(NotificationChannel(id, "Salaah reminders · ${SOUNDS[key]!!.first}", NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(uri(ctx, res), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+            enableVibration(true)
+        })
+        return id
+    }
+
+    /** Sets an alarm for the next reminder, or clears it when reminders are off. */
+    fun schedule(ctx: Context) {
+        val prefs = Prefs(ctx)
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        val pi = PendingIntent.getBroadcast(ctx, 2, Intent(ctx, ReminderReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        am.cancel(pi)
+        if (!prefs.remind) return
+        val m = prefs.current()
+        val raw = prefs.timesRaw(m.mount) ?: return
+        val at = now()
+        val next = (0L..1L).asSequence().mapNotNull { d ->
+            val date = at.toLocalDate().plusDays(d)
+            runCatching { if (m.board != null) DayTimes.parse(raw, date) else DayTimes.parseAladhan(raw, date, m.location) }.getOrNull()
+        }.flatMap { it.adhaans().asSequence() }
+            .map { (s, a) -> Triple(s, a, a.minusMinutes(prefs.remindMin.toLong())) }
+            .firstOrNull { it.third.isAfter(at) } ?: return
+        val (salah, adhaan, fire) = next
+        val intent = Intent(ctx, ReminderReceiver::class.java)
+            .putExtra("name", salah.name).putExtra("adhaan", adhaan.format(HM))
+            .putExtra("jamaat", salah.jamaat?.format(HM) ?: "").putExtra("masjid", m.short)
+        val p = PendingIntent.getBroadcast(ctx, 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val t = fire.toInstant().toEpochMilli()
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p)
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p)
+    }
+
+    fun show(ctx: Context, i: Intent) {
+        val prefs = Prefs(ctx)
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val name = i.getStringExtra("name") ?: return
+        val min = prefs.remindMin
+        val title = if (min == 0) "Time for $name" else "$name in $min min"
+        val jamaat = i.getStringExtra("jamaat").orEmpty()
+        val text = "Adhaan ${i.getStringExtra("adhaan")}" + (if (jamaat.isNotBlank()) " · Jamaat $jamaat" else "") +
+            " · ${i.getStringExtra("masjid")}"
+        val open = PendingIntent.getActivity(ctx, 3, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(ctx, channel(ctx, nm, prefs.remindSound))
+            .setSmallIcon(R.drawable.ic_mark).setColor(ctx.getColor(R.color.gold))
+            .setContentTitle(title).setContentText(text)
+            .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(open)
+            .setTimeoutAfter(60 * 60_000L)
+            .build()
+        runCatching { nm.notify(ID, n) }
+    }
+}
+
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        Reminders.show(ctx, intent)
+        Reminders.schedule(ctx)
+    }
+}

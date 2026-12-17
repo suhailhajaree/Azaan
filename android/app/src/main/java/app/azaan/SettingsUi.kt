@@ -17,6 +17,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         fun onSalah(key: String, on: Boolean); fun onSalahVol(key: String, pct: Int)
         fun onBackup(on: Boolean); fun onMissedAlert(on: Boolean)
         fun onStep(key: String); fun onSamsungDone()
+        fun onRemind(on: Boolean); fun onRemindMin(min: Int); fun onRemindSound(key: String)
         fun onAddFav(); fun onRemoveFav(mount: String); fun onTimesLink(m: Masjid)
     }
 
@@ -28,6 +29,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
     private val segMode = Seg(v(R.id.segMode), listOf("ADHAAN" to "Adhaan only", "ALL" to "Everything", "OFF" to "Off")) { cb.onMode(Mode.valueOf(it)) }
     private val segStop = Seg(v(R.id.segStop), listOf("5" to "5 min", "10" to "10 min", "20" to "20 min", "0" to "Until end")) { cb.onMaxMin(it.toInt()) }
     private val segOutput = Seg(v(R.id.segOutput), listOf("AUTO" to "Automatic", "PHONE" to "Phone", "BLUETOOTH" to "Bluetooth")) { cb.onOutput(Output.valueOf(it)) }
+    private val segRemindWhen = Seg(v(R.id.segRemindWhen), listOf("0" to "At adhaan", "5" to "5 min before", "15" to "15 min before")) { cb.onRemindMin(it.toInt()) }
     private val volSwitch: Switch = v(R.id.volSwitch)
     private val volume: SeekBar = v(R.id.volume)
     private val mute: Switch = v(R.id.mute)
@@ -40,6 +42,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
     init {
         v<Switch>(R.id.backup).setOnCheckedChangeListener { _, on -> if (!binding) cb.onBackup(on) }
         v<Switch>(R.id.missed).setOnCheckedChangeListener { _, on -> if (!binding) cb.onMissedAlert(on) }
+        v<Switch>(R.id.remind).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRemind(on) }
         v<View>(R.id.addFav).setOnClickListener { cb.onAddFav() }
         volSwitch.setOnCheckedChangeListener { _, on -> if (!binding) cb.onSetVolume(on) }
         mute.setOnCheckedChangeListener { _, on -> if (!binding) cb.onMute(on) }
@@ -128,12 +131,40 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         mute.isChecked = s.muted
         v<Switch>(R.id.backup).isChecked = s.backup
         v<Switch>(R.id.missed).isChecked = s.missedAlert
+        v<Switch>(R.id.remind).isChecked = s.remind
+        v<View>(R.id.remindBlock).visibility = if (s.remind) View.VISIBLE else View.GONE
+        segRemindWhen.select(s.remindMin.toString())
+        sounds(s.remindSound)
         val others = s.favs.filter { it.mount != m.mount }.map { it.short }
         v<TextView>(R.id.backupHelp).text = if (others.isEmpty())
             "Add another masjid above to use it as a backup."
         else "At salaah time, if ${m.short} isn't broadcasting but ${others.joinToString(" or ")} is, play that instead. Switches back to ${m.short} as soon as it comes on."
         SetupList.render(v(R.id.setupList), steps, cb::onStep, cb::onSamsungDone)
         binding = false
+    }
+
+    private fun sounds(sel: String) {
+        val box: LinearLayout = v(R.id.remindSounds)
+        box.removeAllViews()
+        val opts = Reminders.SOUNDS.map { (k, v) -> k to v.first } + ("vibrate" to "Vibrate only")
+        opts.forEach { (key, label) ->
+            val on = key == sel
+            box.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = (48 * dp).toInt(); setBackgroundResource(R.drawable.bg_rowclick)
+                addView(android.widget.ImageView(ctx).apply {
+                    setImageResource(if (on) R.drawable.ic_check else R.drawable.ic_todo)
+                    imageTintList = ColorStateList.valueOf(c(if (on) R.color.gold else R.color.faint))
+                    layoutParams = LinearLayout.LayoutParams((22 * dp).toInt(), (22 * dp).toInt())
+                })
+                addView(TextView(ctx).apply {
+                    text = label; textSize = 16f; setTextColor(c(if (on) R.color.gold else R.color.ink))
+                    setPadding((12 * dp).toInt(), 0, 0, 0)
+                })
+                contentDescription = label + if (on) ", selected" else ""
+                setOnClickListener { cb.onRemindSound(key) }
+            })
+        }
     }
 
     private fun favs(s: Settings) {
