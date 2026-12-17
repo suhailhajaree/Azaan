@@ -73,7 +73,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         val sw = Switch(ctx).apply {
-            thumbTintList = ColorStateList.valueOf(c(R.color.ink)); trackTintList = ColorStateList.valueOf(c(R.color.gold))
+            thumbTintList = ColorStateList.valueOf(c(R.color.ink)); trackTintList = ctx.getColorStateList(R.color.sw_track)
             contentDescription = "${names[key]} auto-play"
             setOnCheckedChangeListener { _, on -> if (!binding) cb.onSalah(key, on) }
         }

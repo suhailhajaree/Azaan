@@ -153,7 +153,7 @@ class MainUi(private val root: View, private val cb: Callbacks) {
             if (r.playable) {
                 val on = s.enabled[r.key] ?: true
                 setImageResource(if (on) R.drawable.ic_bell else R.drawable.ic_bell_off)
-                val col = if (!on) R.color.faint else if (s.mode == Mode.ADHAAN) R.color.gold else R.color.muted
+                val col = if (on) R.color.gold else R.color.faint
                 imageTintList = ColorStateList.valueOf(c(col))
                 setBackgroundResource(R.drawable.bg_round)
                 contentDescription = "${r.name} auto-play ${if (on) "on" else "off"}"

@@ -81,7 +81,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Use my other masjids as backup" />
-                <Switch android:id="@+id/backup" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+                <Switch android:id="@+id/backup" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView android:id="@+id/backupHelp" style="@style/Help" android:layout_marginTop="0dp" />
             <View style="@style/Divider" />
@@ -91,7 +91,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Tell me when it didn't broadcast" />
-                <Switch android:id="@+id/missed" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+                <Switch android:id="@+id/missed" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView style="@style/Help" android:layout_marginTop="0dp" android:text="A quiet notification after a salaah with no broadcast, so you know it was the masjid and not your phone." />
             <View style="@style/Divider" />
@@ -101,7 +101,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Play a recorded adhaan if it's late" />
-                <Switch android:id="@+id/recorded" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+                <Switch android:id="@+id/recorded" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView android:id="@+id/recordedHelp" style="@style/Help" android:layout_marginTop="0dp" />
             <TextView
@@ -127,7 +127,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Remind me at salaah times" />
-                <Switch android:id="@+id/remind" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+                <Switch android:id="@+id/remind" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView style="@style/Help" android:layout_marginTop="0dp" android:text="A notification for each salaah, also on your watch when it shows phone notifications. Works even when auto-play is off." />
             <LinearLayout android:id="@+id/remindBlock" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
@@ -140,7 +140,7 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
                     <TextView style="@style/RowText" android:text="Also 5 min before jamaat" />
-                    <Switch android:id="@+id/remindJamaat" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+                    <Switch android:id="@+id/remindJamaat" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
                 </LinearLayout>
                 <TextView style="@style/Label" android:text="Alert · tap to hear it" />
                 <LinearLayout android:id="@+id/remindSounds" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
@@ -160,7 +160,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Set the volume when it starts" />
-                <Switch android:id="@+id/volSwitch" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+                <Switch android:id="@+id/volSwitch" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView style="@style/Help" android:layout_marginTop="0dp" android:text="Uses the volume you set for each salaah above. Turn off to keep your phone's own volume." />
             <LinearLayout
@@ -182,7 +182,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Mute" />
-                <Switch android:id="@+id/mute" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/gold" />
+                <Switch android:id="@+id/mute" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
             </LinearLayout>
         </LinearLayout>
 
@@ -199,7 +199,7 @@
             android:layout_marginTop="26dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.2"
-            android:text="Pocket Masjid 1.8.3 · Backup adhaan: Stanger Jaamia Masjid, used with permission\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
+            android:text="Pocket Masjid 1.8.4 · Backup adhaan: Stanger Jaamia Masjid\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
             android:textColor="@color/faint"
             android:textSize="12sp" />
     </LinearLayout>

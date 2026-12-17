@@ -46,17 +46,23 @@ object Setup {
 
     fun steps(ctx: Context, prefs: Prefs): List<Step> {
         val s = mutableListOf<Step>()
-        val notif = Build.VERSION.SDK_INT < 33 ||
-            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val notif = (Build.VERSION.SDK_INT < 33 ||
+            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+            ctx.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
         s += Step("notif", "Notifications", "Shows that Pocket Masjid is waiting or playing, with a Stop button.", notif, "Allow")
         val battery = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
         s += Step("battery", "Run in the background", "Choose Allow so Android doesn't stop Pocket Masjid to save battery.", battery, "Allow")
         if (Build.VERSION.SDK_INT >= 31 && !ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
             s += Step("alarm", "Alarms on time", "Lets Pocket Masjid wake up just before each adhaan.", false, "Allow")
-        if (isSamsung)
+        if (isSamsung) {
+            // Unrestricted on Samsung = not battery-optimised and not background-restricted; both are read from the phone.
+            val restricted = Build.VERSION.SDK_INT >= 28 &&
+                ctx.getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted
+            val ok = battery && !restricted
             s += Step("samsung", "Samsung: battery Unrestricted",
-                "Opens Pocket Masjid's app info. Tap Battery → Unrestricted, then come back and tap Done.",
-                prefs.samsungDone, if (prefs.samsungDone) "" else "Open")
+                "Opens Pocket Masjid's app info. Tap Battery → Unrestricted, then come back. The tick appears by itself.",
+                ok, "Open")
+        }
         return s
     }
 

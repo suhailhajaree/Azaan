@@ -117,9 +117,6 @@ object SetupList {
             if (!st.done) {
                 val btns = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
                 btns.addView(button(st.action, true) { onStep(st.key) })
-                if (st.key == "samsung") btns.addView(button("Done", false) { onSamsungDone() }.apply {
-                    (layoutParams as LinearLayout.LayoutParams).topMargin = px(8)
-                })
                 row.addView(btns)
             }
             box.addView(row)
