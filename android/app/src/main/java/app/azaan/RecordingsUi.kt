@@ -37,7 +37,7 @@ import java.util.concurrent.Executors
 class RecordingsUi(private val root: View, private val onPickMasjid: () -> Unit, private val stopLive: () -> Unit) {
     private val ctx = root.context
     private val dp = ctx.resources.displayMetrics.density
-    private fun c(id: Int) = ctx.getColor(id)
+    private fun c(id: Int) = ctx.col(id)
     private fun px(v: Int) = (v * dp).toInt()
     private fun <T : View> v(id: Int): T = root.findViewById(id)
     private val io = Executors.newSingleThreadExecutor()

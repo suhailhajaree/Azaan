@@ -33,6 +33,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     private var over: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Themes.apply(this); shownTheme = Themes.current(this).style
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         // Android 15+ draws behind the status and navigation bars: keep content clear of them (and of the keyboard).
@@ -364,6 +365,8 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         prefs.recordedUri = uri.toString(); prefs.recordedName = name; prefs.recordedOn = true
         render()
     }
+    override fun onTheme() { if (Themes.current(this).style != shownTheme) recreate() }
+    private var shownTheme = 0
     override fun onRemindTest() {
         Reminders.test(this)
         Toast.makeText(this, "Sent. Check your phone and watch.", Toast.LENGTH_SHORT).show()

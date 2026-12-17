@@ -3,7 +3,7 @@
     android:id="@+id/welcome"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_page"
     android:fillViewport="true"
     android:visibility="gone">
 
@@ -26,16 +26,16 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:text="Keep it playing"
-            android:textColor="@color/ink"
+            android:textColor="?attr/pmInk"
             android:textSize="30sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/jakarta" />
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:lineSpacingMultiplier="1.2"
             android:text="Step 2 of 2 · Pocket Masjid plays your masjid live the moment it broadcasts. For that to work even when your phone is locked, Android needs to allow a few things. It only takes a minute."
-            android:textColor="@color/muted"
+            android:textColor="?attr/pmMuted"
             android:textSize="16sp" />
 
         <LinearLayout
@@ -53,9 +53,9 @@
             android:background="@drawable/bg_pill"
             android:gravity="center"
             android:text="Start"
-            android:textColor="@color/goldInk"
+            android:textColor="?attr/pmGoldInk"
             android:textSize="17sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/jakarta" />
         <TextView
             android:id="@+id/welcomeNote"
             style="@style/Help"

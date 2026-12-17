@@ -144,6 +144,18 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putString("remindSound", v).apply()
 
     // Recorded adhaan, played when the masjid isn't live 2 minutes after the adhaan time
+    var theme: String
+        get() = p.getString("theme", "onyx")!!
+        set(v) = p.edit().putString("theme", v).apply()
+    var themeAuto: Boolean
+        get() = p.getBoolean("themeAuto", false)
+        set(v) = p.edit().putBoolean("themeAuto", v).apply()
+    var themeDay: String
+        get() = p.getString("themeDay", "ivory")!!
+        set(v) = p.edit().putString("themeDay", v).apply()
+    var themeNight: String
+        get() = p.getString("themeNight", "onyx")!!
+        set(v) = p.edit().putString("themeNight", v).apply()
     var recordedOn: Boolean
         get() = p.getBoolean("recordedOn", true)   // on by default: a recording is built in
         set(v) = p.edit().putBoolean("recordedOn", v).apply()
@@ -215,14 +227,16 @@ class Prefs(ctx: Context) {
         remind, remindAt, remindSound)
 
     init {
-        // 1.3/1.4 kept up to four masjids: they become favourites; one masjid plus one backup stay selected.
-        if (!p.contains("stars") && hasChosen) stars = favs.map { it.mount }.toSet()
-        if (favs.size > 2) setMasjids(current(), backupMasjid())
-        // 1.8.1: the 1.5 trim could leave an unrelated backup; Noor and Jaamia back each other up.
-        if (!p.getBoolean("backupFix", false)) {
-            val pair = when (current().mount) { Masjids.NOOR.mount -> Masjids.JAMIA; Masjids.JAMIA.mount -> Masjids.NOOR; else -> null }
-            if (pair != null && backupMasjid()?.mount != pair.mount) setMasjids(current(), pair)
-            p.edit().putBoolean("backupFix", true).apply()
+        runCatching {
+            // 1.3/1.4 kept up to four masjids: they become favourites; one masjid plus one backup stay selected.
+            if (!p.contains("stars") && hasChosen) stars = favs.map { it.mount }.toSet()
+            if (favs.size > 2) setMasjids(current(), backupMasjid())
+            // 1.8.1: the 1.5 trim could leave an unrelated backup; Noor and Jaamia back each other up.
+            if (!p.getBoolean("backupFix", false)) {
+                val pair = when (current().mount) { Masjids.NOOR.mount -> Masjids.JAMIA; Masjids.JAMIA.mount -> Masjids.NOOR; else -> null }
+                if (pair != null && backupMasjid()?.mount != pair.mount) setMasjids(current(), pair)
+                p.edit().putBoolean("backupFix", true).apply()
+            }
         }
     }
 }

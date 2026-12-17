@@ -41,7 +41,7 @@ class ScreenshotTest {
         override fun onSetVolume(on: Boolean) {}; override fun onVolume(pct: Int) {}; override fun onMute(on: Boolean) {}
         override fun onSalah(key: String, on: Boolean) {}; override fun onSalahVol(key: String, pct: Int) {}
         override fun onBackup(on: Boolean) {}; override fun onMissedAlert(on: Boolean) {}
-        override fun onRemind(on: Boolean) {}; override fun onRemindAt(key: String, on: Boolean) {}; override fun onRecorded(on: Boolean) {}; override fun onPickRecording() {}; override fun onRemindSound(key: String) {}; override fun onRemindTest() {}
+        override fun onRemind(on: Boolean) {}; override fun onRemindAt(key: String, on: Boolean) {}; override fun onRecorded(on: Boolean) {}; override fun onPickRecording() {}; override fun onRemindSound(key: String) {}; override fun onRemindTest() {}; override fun onTheme() {}
         override fun onStep(key: String) {}; override fun onSamsungDone() {}
         override fun onAddFav() {}; override fun onRemoveFav(mount: String) {}; override fun onTimesLink(m: Masjid) {}
     }
@@ -86,6 +86,25 @@ class ScreenshotTest {
     }
 
     @Test fun settingsTop() = app(2, EngineState.OFF, base, 2)
+    private fun look(t: String, tab: Int = 0) {
+        paparazzi.unsafeUpdateConfig(theme = t)
+        app(tab, EngineState(Phase.PLAYING, "Playing live", "Musjid-un-Noor · Esha adhaan"), base, 0, update = null)
+    }
+    @Test fun lookPicker() {
+        paparazzi.unsafeUpdateConfig(theme = "Theme.PM.Onyx")
+        val root = paparazzi.inflate<View>(R.layout.page_settings)
+        SettingsUi(root, setCb).bind(base, steps)
+        val card = root.findViewById<View>(R.id.themeGrid).parent as View
+        val list = card.parent as android.view.ViewGroup
+        for (i in 0 until list.childCount) list.getChildAt(i).let { if (it !== card) it.visibility = View.GONE }
+        paparazzi.snapshot(root)
+    }
+    @Test fun lookOnyx() = look("Theme.PM.Onyx")
+    @Test fun lookIvory() = look("Theme.PM.Ivory")
+    @Test fun lookSandstone() = look("Theme.PM.Sandstone")
+    @Test fun lookDusk() = look("Theme.PM.Dusk")
+    @Test fun lookIznik() = look("Theme.PM.Iznik")
+    @Test fun lookIvorySettings() { paparazzi.unsafeUpdateConfig(theme = "Theme.PM.Ivory"); app(2, EngineState.OFF, base, 0, scroll = 1500, update = null) }
     @Test fun recordings() {
         val app = paparazzi.inflate<View>(R.layout.activity_main)
         Tabs(app) {}.select(1)

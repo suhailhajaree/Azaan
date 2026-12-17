@@ -3,7 +3,7 @@
     android:id="@+id/sroot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_page"
     android:fillViewport="true">
 
     <LinearLayout
@@ -25,9 +25,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Settings"
-                android:textColor="@color/ink"
+                android:textColor="?attr/pmInk"
                 android:textSize="22sp"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="@font/jakarta" />
         </LinearLayout>
 
         <!-- My masjids -->
@@ -42,9 +42,9 @@
                 android:background="@drawable/bg_seg"
                 android:gravity="center"
                 android:text="+  Choose a backup masjid"
-                android:textColor="@color/gold"
+                android:textColor="?attr/pmGold"
                 android:textSize="15sp"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="@font/jakarta" />
             <TextView style="@style/Help" android:text="Change your masjid on the Dashboard. A backup plays at salaah time when your masjid isn't broadcasting. Tap a masjid to add its MasjidBoard Live link for exact times; otherwise times are calculated for its area." />
         </LinearLayout>
 
@@ -81,7 +81,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Use my other masjids as backup" />
-                <Switch android:id="@+id/backup" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
+                <Switch android:id="@+id/backup" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView android:id="@+id/backupHelp" style="@style/Help" android:layout_marginTop="0dp" />
             <View style="@style/Divider" />
@@ -91,7 +91,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Tell me when it didn't broadcast" />
-                <Switch android:id="@+id/missed" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
+                <Switch android:id="@+id/missed" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView style="@style/Help" android:layout_marginTop="0dp" android:text="A quiet notification after a salaah with no broadcast, so you know it was the masjid and not your phone." />
             <View style="@style/Divider" />
@@ -101,7 +101,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Play a recorded adhaan if it's late" />
-                <Switch android:id="@+id/recorded" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
+                <Switch android:id="@+id/recorded" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView android:id="@+id/recordedHelp" style="@style/Help" android:layout_marginTop="0dp" />
             <TextView
@@ -113,9 +113,9 @@
                 android:layout_marginTop="8dp"
                 android:paddingLeft="16dp"
                 android:paddingRight="16dp"
-                android:textColor="@color/gold"
+                android:textColor="?attr/pmGold"
                 android:textSize="14sp"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="@font/jakarta" />
         </LinearLayout>
 
         <!-- Reminders -->
@@ -127,7 +127,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Remind me at salaah times" />
-                <Switch android:id="@+id/remind" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
+                <Switch android:id="@+id/remind" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView style="@style/Help" android:layout_marginTop="0dp" android:text="A notification for each salaah, also on your watch when it shows phone notifications. Works even when auto-play is off." />
             <LinearLayout android:id="@+id/remindBlock" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
@@ -140,12 +140,25 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
                     <TextView style="@style/RowText" android:text="Also 5 min before jamaat" />
-                    <Switch android:id="@+id/remindJamaat" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
+                    <Switch android:id="@+id/remindJamaat" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
                 </LinearLayout>
                 <TextView style="@style/Label" android:text="Alert · tap to hear it" />
                 <LinearLayout android:id="@+id/remindSounds" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
                 <TextView android:id="@+id/remindTest" android:layout_width="wrap_content" android:layout_height="44dp" android:gravity="center_vertical"
-                    android:text="Send a test reminder" android:textColor="@color/gold" android:textSize="15sp" android:fontFamily="sans-serif-medium" />
+                    android:text="Send a test reminder" android:textColor="?attr/pmGold" android:textSize="15sp" android:fontFamily="@font/jakarta" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Look -->
+        <TextView style="@style/Section" android:text="Look" />
+        <LinearLayout style="@style/Card" android:layout_marginTop="8dp">
+            <LinearLayout android:id="@+id/themeGrid" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Automatic" android:textColor="?attr/pmInk" android:textSize="16sp" />
+                    <TextView android:id="@+id/themeAutoHelp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Follow the phone's dark mode" android:textColor="?attr/pmMuted" android:textSize="13sp" />
+                </LinearLayout>
+                <Switch android:id="@+id/themeAuto" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
             </LinearLayout>
         </LinearLayout>
 
@@ -162,7 +175,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Set the volume when it starts" />
-                <Switch android:id="@+id/volSwitch" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
+                <Switch android:id="@+id/volSwitch" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
             </LinearLayout>
             <TextView style="@style/Help" android:layout_marginTop="0dp" android:text="Uses the volume you set for each salaah above. Turn off to keep your phone's own volume." />
             <LinearLayout
@@ -173,9 +186,9 @@
                 android:orientation="vertical">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                     <TextView style="@style/RowText" android:text="Other broadcasts" />
-                    <TextView android:id="@+id/volValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/gold" android:textSize="15sp" android:fontFeatureSettings="tnum" />
+                    <TextView android:id="@+id/volValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="?attr/pmGold" android:textSize="15sp" android:fontFeatureSettings="tnum" />
                 </LinearLayout>
-                <SeekBar android:id="@+id/volume" android:layout_width="match_parent" android:layout_height="40dp" android:max="100" android:progressTint="@color/gold" android:progressBackgroundTint="@color/stroke" android:thumbTint="@color/gold" />
+                <SeekBar android:id="@+id/volume" android:layout_width="match_parent" android:layout_height="40dp" android:max="100" android:progressTint="?attr/pmGold" android:progressBackgroundTint="?attr/pmStroke" android:thumbTint="?attr/pmGold" />
             </LinearLayout>
             <View style="@style/Divider" />
             <LinearLayout
@@ -184,7 +197,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/RowText" android:text="Mute" />
-                <Switch android:id="@+id/mute" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
+                <Switch android:id="@+id/mute" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
             </LinearLayout>
         </LinearLayout>
 
@@ -201,8 +214,8 @@
             android:layout_marginTop="26dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.2"
-            android:text="Pocket Masjid 1.11.1 · Backup adhaan: Stanger Jaamia Masjid\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
-            android:textColor="@color/faint"
+            android:text="Pocket Masjid 1.12 · Backup adhaan: Stanger Jaamia Masjid\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
+            android:textColor="?attr/pmFaint"
             android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>

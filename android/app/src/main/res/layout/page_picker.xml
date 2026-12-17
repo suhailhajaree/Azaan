@@ -3,7 +3,7 @@
     android:id="@+id/picker"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_page"
     android:orientation="vertical"
     android:paddingLeft="18dp"
     android:paddingRight="18dp"
@@ -24,15 +24,15 @@
             android:contentDescription="Back"
             android:padding="12dp"
             android:src="@drawable/ic_back"
-            android:tint="@color/ink" />
+            android:tint="?attr/pmInk" />
         <TextView
             android:id="@+id/pickerTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Add a masjid"
-            android:textColor="@color/ink"
+            android:textColor="?attr/pmInk"
             android:textSize="22sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/jakarta" />
     </LinearLayout>
 
     <TextView
@@ -41,7 +41,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="6dp"
         android:lineSpacingMultiplier="1.2"
-        android:textColor="@color/muted"
+        android:textColor="?attr/pmMuted"
         android:textSize="15sp"
         android:visibility="gone" />
     <EditText
@@ -52,15 +52,15 @@
         android:background="@drawable/bg_input"
         android:drawableStart="@drawable/ic_search"
         android:drawablePadding="10dp"
-        android:drawableTint="@color/muted"
+        android:drawableTint="?attr/pmMuted"
         android:hint="Search by name or town, e.g. Stanger"
         android:imeOptions="actionSearch"
         android:inputType="text"
         android:paddingLeft="14dp"
         android:paddingRight="14dp"
         android:singleLine="true"
-        android:textColor="@color/ink"
-        android:textColorHint="@color/faint"
+        android:textColor="?attr/pmInk"
+        android:textColorHint="?attr/pmFaint"
         android:textSize="16sp" />
 
     <LinearLayout android:id="@+id/segType" style="@style/Seg" android:layout_marginTop="12dp" />
@@ -75,16 +75,16 @@
         android:paddingLeft="16dp"
         android:paddingRight="16dp"
         android:text="📍  Near me"
-        android:textColor="@color/gold"
+        android:textColor="?attr/pmGold"
         android:textSize="14sp"
-        android:fontFamily="sans-serif-medium" />
+        android:fontFamily="@font/jakarta" />
     <TextView
         android:id="@+id/pickerCount"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:layout_marginBottom="4dp"
-        android:textColor="@color/muted"
+        android:textColor="?attr/pmMuted"
         android:textSize="13sp" />
 
     <ListView
@@ -92,7 +92,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:divider="@color/stroke"
+        android:divider="?attr/pmStroke"
         android:dividerHeight="1dp"
         android:listSelector="@drawable/bg_rowclick" />
     <TextView
@@ -103,8 +103,8 @@
         android:layout_marginBottom="16dp"
         android:background="@drawable/bg_pill"
         android:gravity="center"
-        android:textColor="@color/goldInk"
+        android:textColor="?attr/pmGoldInk"
         android:textSize="17sp"
-        android:fontFamily="sans-serif-medium"
+        android:fontFamily="@font/jakarta"
         android:visibility="gone" />
 </LinearLayout>

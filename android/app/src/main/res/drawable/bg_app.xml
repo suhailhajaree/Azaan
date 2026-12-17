@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behind everything: the theme's background, with the top tint under the status bar so it meets the home screen's top. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="?attr/pmBg" /></shape></item>
+    <item android:gravity="top" android:height="160dp"><shape><solid android:color="?attr/pmHeroTop" /></shape></item>
+</layer-list>

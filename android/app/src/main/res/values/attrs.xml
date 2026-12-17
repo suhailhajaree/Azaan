@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="pmBg" format="color" />
+    <attr name="pmSurface" format="color" />
+    <attr name="pmSurface2" format="color" />
+    <attr name="pmStroke" format="color" />
+    <attr name="pmInk" format="color" />
+    <attr name="pmMuted" format="color" />
+    <attr name="pmFaint" format="color" />
+    <attr name="pmGold" format="color" />
+    <attr name="pmGoldInk" format="color" />
+    <attr name="pmGoldSoft" format="color" />
+    <attr name="pmLive" format="color" />
+    <attr name="pmWarn" format="color" />
+    <attr name="pmDanger" format="color" />
+    <attr name="pmGoldLine" format="color" />
+    <attr name="pmRipple" format="color" />
+    <attr name="pmOn" format="color" />
+    <attr name="pmHeroTop" format="color" />
+    <attr name="pmHeroBottom" format="color" />
+    <attr name="pmHeroLine" format="color" />
+</resources>

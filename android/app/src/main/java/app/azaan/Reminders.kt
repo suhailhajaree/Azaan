@@ -117,7 +117,7 @@ object Reminders {
             " · ${i.getStringExtra("masjid")}"
         val open = PendingIntent.getActivity(ctx, 3, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(ctx, channel(ctx, nm, prefs.remindSound))
-            .setSmallIcon(R.drawable.ic_mark).setColor(ctx.getColor(R.color.gold))
+            .setSmallIcon(R.drawable.ic_mark).setColor(ctx.col(R.color.gold))
             .setContentTitle(title).setContentText(text)
             .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(open)
             .setTimeoutAfter(60 * 60_000L)

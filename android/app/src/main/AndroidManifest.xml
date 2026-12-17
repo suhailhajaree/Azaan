@@ -23,7 +23,7 @@
         android:label="Pocket Masjid"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Azaan">
+        android:theme="@style/Theme.PM.Onyx">
 
         <activity
             android:name=".MainActivity"

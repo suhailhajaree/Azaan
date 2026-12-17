@@ -33,7 +33,7 @@ class PickerUi(
     private val RADIUS_KM = 15.0
     private val ctx = root.context
     private val dp = ctx.resources.displayMetrics.density
-    private fun c(id: Int) = ctx.getColor(id)
+    private fun c(id: Int) = ctx.col(id)
     private fun px(v: Int) = (v * dp).toInt()
     private fun <T : View> v(id: Int): T = root.findViewById(id)
     private val search: EditText = v(R.id.search)

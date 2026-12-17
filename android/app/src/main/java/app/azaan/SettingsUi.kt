@@ -17,14 +17,14 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         fun onSalah(key: String, on: Boolean); fun onSalahVol(key: String, pct: Int)
         fun onBackup(on: Boolean); fun onMissedAlert(on: Boolean)
         fun onStep(key: String); fun onSamsungDone()
-        fun onRemind(on: Boolean); fun onRemindAt(key: String, on: Boolean); fun onRemindSound(key: String); fun onRemindTest()
+        fun onRemind(on: Boolean); fun onRemindAt(key: String, on: Boolean); fun onRemindSound(key: String); fun onRemindTest(); fun onTheme()
         fun onRecorded(on: Boolean); fun onPickRecording()
         fun onAddFav(); fun onRemoveFav(mount: String); fun onTimesLink(m: Masjid)
     }
 
     private val ctx = root.context
     private val dp = ctx.resources.displayMetrics.density
-    private fun c(id: Int) = ctx.getColor(id)
+    private fun c(id: Int) = ctx.col(id)
     private fun <T : View> v(id: Int): T = root.findViewById(id)
 
     private val segMode = Seg(v(R.id.segMode), listOf("ADHAAN" to "Adhaan only", "ALL" to "Everything", "OFF" to "Off")) { cb.onMode(Mode.valueOf(it)) }
@@ -44,6 +44,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         v<Switch>(R.id.backup).setOnCheckedChangeListener { _, on -> if (!binding) cb.onBackup(on) }
         v<Switch>(R.id.missed).setOnCheckedChangeListener { _, on -> if (!binding) cb.onMissedAlert(on) }
         v<View>(R.id.remindTest).setOnClickListener { cb.onRemindTest() }
+        themes()
         v<Switch>(R.id.remind).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRemind(on) }
         v<Switch>(R.id.remindJamaat).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRemindAt("j5", on) }
         v<Switch>(R.id.recorded).setOnCheckedChangeListener { _, on -> if (!binding) cb.onRecorded(on) }
@@ -234,5 +235,67 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
             list.addView(row)
         }
         v<View>(R.id.addFav).visibility = if (shown.size < 2) View.VISIBLE else View.GONE
+    }
+
+    /** Six theme tiles in two rows (dark, then light). With Automatic on, one of each row is picked: night and day. */
+    private fun themes() {
+        val ctx = root.context
+        val prefs = Prefs(ctx)
+        val grid = v<LinearLayout>(R.id.themeGrid)
+        val auto = v<android.widget.Switch>(R.id.themeAuto)
+        val help = v<TextView>(R.id.themeAutoHelp)
+        val d = ctx.resources.displayMetrics.density
+        fun px(x: Float) = (x * d).toInt()
+        fun draw() {
+            grid.removeAllViews()
+            help.text = if (prefs.themeAuto) "Follows the phone's dark mode. Pick one dark and one light look."
+                else "Follow the phone's dark mode"
+            Themes.ALL.chunked(3).forEachIndexed { row, looks ->
+                val line = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                looks.forEachIndexed { i, l ->
+                    val on = if (prefs.themeAuto) (if (l.light) prefs.themeDay else prefs.themeNight) == l.key else prefs.theme == l.key
+                    val tile = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(px(10f), px(10f), px(10f), px(9f))
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            setColor(l.bg); cornerRadius = 16 * d
+                            setStroke(px(if (on) 2.5f else 1f), if (on) l.accent else 0x33888888)
+                        }
+                        contentDescription = l.name + if (on) ", selected" else ""
+                        setOnClickListener {
+                            if (prefs.themeAuto) { if (l.light) prefs.themeDay = l.key else prefs.themeNight = l.key } else prefs.theme = l.key
+                            cb.onTheme()
+                        }
+                    }
+                    // A tiny screen: a card with an accent dot and bar
+                    val mini = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                        setPadding(px(7f), px(7f), px(7f), px(7f))
+                        background = android.graphics.drawable.GradientDrawable().apply { setColor(l.card); cornerRadius = 8 * d }
+                        addView(View(ctx).apply {
+                            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(l.accent) }
+                        }, LinearLayout.LayoutParams(px(9f), px(9f)))
+                        addView(View(ctx).apply {
+                            background = android.graphics.drawable.GradientDrawable().apply { setColor(l.accent); cornerRadius = 3 * d; alpha = 150 }
+                        }, LinearLayout.LayoutParams(0, px(5f), 1f).apply { leftMargin = px(6f) })
+                    }
+                    tile.addView(mini, LinearLayout.LayoutParams(-1, -2))
+                    tile.addView(TextView(ctx).apply {
+                        text = l.name; textSize = 12f; setTextColor(l.ink); typeface = MEDIUM; maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, px(8f), 0, 0)
+                    })
+                    line.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = px(8f) })
+                }
+                grid.addView(line, LinearLayout.LayoutParams(-1, -2).apply { if (row > 0) topMargin = px(8f) })
+            }
+        }
+        auto.isChecked = prefs.themeAuto
+        auto.setOnCheckedChangeListener { _, on ->
+            if (on) { val now = Themes.byKey(prefs.theme); if (now.light) prefs.themeDay = now.key else prefs.themeNight = now.key }
+            else prefs.theme = Themes.current(ctx).key
+            prefs.themeAuto = on
+            cb.onTheme()
+        }
+        draw()
     }
 }

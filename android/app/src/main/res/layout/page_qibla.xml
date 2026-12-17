@@ -3,7 +3,7 @@
     android:id="@+id/qibla"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_page"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:paddingLeft="18dp"
@@ -25,14 +25,25 @@
             android:contentDescription="Back"
             android:padding="12dp"
             android:src="@drawable/ic_back"
-            android:tint="@color/ink" />
+            android:tint="?attr/pmInk" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Qibla"
-            android:textColor="@color/ink"
+            android:textColor="?attr/pmInk"
             android:textSize="22sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/jakarta" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_tag"
+            android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
+            android:text="BETA"
+            android:letterSpacing="0.08"
+            android:textColor="?attr/pmGold"
+            android:textSize="11sp"
+            android:fontFamily="@font/jakarta" />
     </LinearLayout>
 
     <TextView
@@ -41,9 +52,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="28dp"
         android:gravity="center"
-        android:textColor="@color/ink"
+        android:textColor="?attr/pmInk"
         android:textSize="22sp"
-        android:fontFamily="sans-serif-medium" />
+        android:fontFamily="@font/jakarta" />
     <TextView
         android:id="@+id/qiblaHint"
         android:layout_width="match_parent"
@@ -51,7 +62,7 @@
         android:layout_marginTop="6dp"
         android:gravity="center"
         android:lineSpacingMultiplier="1.2"
-        android:textColor="@color/muted"
+        android:textColor="?attr/pmMuted"
         android:textSize="15sp" />
 
     <app.azaan.QiblaView
@@ -69,6 +80,6 @@
         android:layout_marginBottom="24dp"
         android:gravity="center"
         android:lineSpacingMultiplier="1.25"
-        android:textColor="@color/muted"
+        android:textColor="?attr/pmMuted"
         android:textSize="14sp" />
 </LinearLayout>

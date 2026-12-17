@@ -116,7 +116,7 @@ object Islamic {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val open = PendingIntent.getActivity(ctx, 6, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(ctx, Reminders.channel(ctx, nm, Prefs(ctx).remindSound))
-            .setSmallIcon(R.drawable.ic_mark).setColor(ctx.getColor(R.color.gold))
+            .setSmallIcon(R.drawable.ic_mark).setColor(ctx.col(R.color.gold))
             .setContentTitle(i.getStringExtra("title")).setContentText(i.getStringExtra("text"))
             .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(open)
             .setTimeoutAfter(3 * 3600_000L).build()

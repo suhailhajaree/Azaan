@@ -8,7 +8,18 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 
-val MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+var MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+var BOLD: Typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+
+/** Plus Jakarta Sans for text built in code, to match the layouts. */
+object Fonts {
+    fun init(ctx: android.content.Context) {
+        runCatching {
+            MEDIUM = ctx.resources.getFont(R.font.jakarta_semibold)
+            BOLD = ctx.resources.getFont(R.font.jakarta_extrabold)
+        }
+    }
+}
 
 /** A segmented control drawn into an empty LinearLayout. */
 class Seg(box: LinearLayout, private val items: List<Pair<String, String>>, size: Float = 14f, pick: (String) -> Unit) {
@@ -34,7 +45,7 @@ class Seg(box: LinearLayout, private val items: List<Pair<String, String>>, size
         views.forEachIndexed { i, t ->
             val on = items[i].first == key
             t.isSelected = on
-            t.setTextColor(ctx.getColor(if (on) R.color.goldInk else R.color.muted))
+            t.setTextColor(ctx.col(if (on) R.color.goldInk else R.color.muted))
             if (on) t.setBackgroundResource(R.drawable.bg_pill) else t.background = null
         }
     }
@@ -67,7 +78,7 @@ class Tabs(private val app: View, private val onChange: (Int) -> Unit) {
         val ctx = app.context
         pages.forEachIndexed { j, p -> p.visibility = if (j == i) View.VISIBLE else View.GONE }
         for (j in tabs.indices) {
-            val col = ctx.getColor(if (j == i) R.color.gold else R.color.muted)
+            val col = ctx.col(if (j == i) R.color.gold else R.color.muted)
             app.findViewById<ImageView>(icons[j]).imageTintList = ColorStateList.valueOf(col)
             app.findViewById<TextView>(texts[j]).setTextColor(col)
             app.findViewById<View>(tabs[j]).isSelected = j == i
@@ -81,7 +92,7 @@ object SetupList {
     fun render(box: LinearLayout, steps: List<Setup.Step>, onStep: (String) -> Unit, onSamsungDone: () -> Unit) {
         val ctx = box.context
         val dp = ctx.resources.displayMetrics.density
-        fun c(id: Int) = ctx.getColor(id)
+        fun c(id: Int) = ctx.col(id)
         fun px(v: Int) = (v * dp).toInt()
         box.removeAllViews()
         steps.forEachIndexed { i, st ->

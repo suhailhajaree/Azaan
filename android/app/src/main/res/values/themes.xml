@@ -1,12 +1,184 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Azaan" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:colorAccent">@color/gold</item>
-        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:windowBackground">?attr/pmBg</item>
+        <item name="android:statusBarColor">?attr/pmHeroTop</item>
+        <item name="android:navigationBarColor">?attr/pmBg</item>
+        <item name="android:colorAccent">?attr/pmGold</item>
+        <item name="android:textColorPrimary">?attr/pmInk</item>
+        <item name="android:textViewStyle">@style/PMText</item>
+        <item name="pmBg">#0A1411</item>
+        <item name="pmSurface">#111F1A</item>
+        <item name="pmSurface2">#182A24</item>
+        <item name="pmStroke">#223931</item>
+        <item name="pmInk">#F1F4F2</item>
+        <item name="pmMuted">#93A89F</item>
+        <item name="pmFaint">#5F766C</item>
+        <item name="pmGold">#E0B64F</item>
+        <item name="pmGoldInk">#1B1606</item>
+        <item name="pmGoldSoft">#2A2615</item>
+        <item name="pmLive">#43D696</item>
+        <item name="pmWarn">#F0A14A</item>
+        <item name="pmDanger">#EE6A62</item>
+        <item name="pmGoldLine">#5C4C1E</item>
+        <item name="pmRipple">#22FFFFFF</item>
+        <item name="pmOn">#1F8F5C</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="pmHeroTop">#173A2E</item>
+        <item name="pmHeroBottom">#0F221B</item>
+        <item name="pmHeroLine">#2B4D40</item>
+    </style>
+    <style name="Theme.PM.Ivory" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">?attr/pmBg</item>
+        <item name="android:statusBarColor">?attr/pmHeroTop</item>
+        <item name="android:navigationBarColor">?attr/pmBg</item>
+        <item name="android:colorAccent">?attr/pmGold</item>
+        <item name="android:textColorPrimary">?attr/pmInk</item>
+        <item name="android:textViewStyle">@style/PMText</item>
+        <item name="pmBg">#F7F6F2</item>
+        <item name="pmSurface">#FFFFFF</item>
+        <item name="pmSurface2">#EEF2EE</item>
+        <item name="pmStroke">#E2E6E0</item>
+        <item name="pmInk">#14221B</item>
+        <item name="pmMuted">#5D6D65</item>
+        <item name="pmFaint">#9AA6A0</item>
+        <item name="pmGold">#17704B</item>
+        <item name="pmGoldInk">#FFFFFF</item>
+        <item name="pmGoldSoft">#E2EFE7</item>
+        <item name="pmLive">#1C8C5A</item>
+        <item name="pmWarn">#B86E14</item>
+        <item name="pmDanger">#C2413A</item>
+        <item name="pmGoldLine">#B7D6C4</item>
+        <item name="pmRipple">#14000000</item>
+        <item name="pmOn">#17704B</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorBackground">?attr/pmBg</item>
+        <item name="pmHeroTop">#E1EEE5</item>
+        <item name="pmHeroBottom">#F3F7F3</item>
+        <item name="pmHeroLine">#CFE2D6</item>
+    </style>
+    <style name="Theme.PM.Sandstone" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">?attr/pmBg</item>
+        <item name="android:statusBarColor">?attr/pmHeroTop</item>
+        <item name="android:navigationBarColor">?attr/pmBg</item>
+        <item name="android:colorAccent">?attr/pmGold</item>
+        <item name="android:textColorPrimary">?attr/pmInk</item>
+        <item name="android:textViewStyle">@style/PMText</item>
+        <item name="pmBg">#F4EDE2</item>
+        <item name="pmSurface">#FCF8F2</item>
+        <item name="pmSurface2">#EFE5D5</item>
+        <item name="pmStroke">#E2D5C0</item>
+        <item name="pmInk">#33241A</item>
+        <item name="pmMuted">#7A6754</item>
+        <item name="pmFaint">#A8977F</item>
+        <item name="pmGold">#B4612C</item>
+        <item name="pmGoldInk">#FFF8EF</item>
+        <item name="pmGoldSoft">#F3DFCB</item>
+        <item name="pmLive">#5F7F2F</item>
+        <item name="pmWarn">#A8650F</item>
+        <item name="pmDanger">#B23E2B</item>
+        <item name="pmGoldLine">#E2B996</item>
+        <item name="pmRipple">#14000000</item>
+        <item name="pmOn">#6B8A3A</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorBackground">?attr/pmBg</item>
+        <item name="pmHeroTop">#EBDAC2</item>
+        <item name="pmHeroBottom">#F6EEE2</item>
+        <item name="pmHeroLine">#E0CBAE</item>
+    </style>
+    <style name="Theme.PM.Onyx" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">?attr/pmBg</item>
+        <item name="android:statusBarColor">?attr/pmHeroTop</item>
+        <item name="android:navigationBarColor">?attr/pmBg</item>
+        <item name="android:colorAccent">?attr/pmGold</item>
+        <item name="android:textColorPrimary">?attr/pmInk</item>
+        <item name="android:textViewStyle">@style/PMText</item>
+        <item name="pmBg">#000000</item>
+        <item name="pmSurface">#0E0E0F</item>
+        <item name="pmSurface2">#18181B</item>
+        <item name="pmStroke">#26262A</item>
+        <item name="pmInk">#F5F3EE</item>
+        <item name="pmMuted">#9C978C</item>
+        <item name="pmFaint">#5E5A52</item>
+        <item name="pmGold">#D8B46A</item>
+        <item name="pmGoldInk">#1A1306</item>
+        <item name="pmGoldSoft">#231E12</item>
+        <item name="pmLive">#D8B46A</item>
+        <item name="pmWarn">#E89A4A</item>
+        <item name="pmDanger">#E5645C</item>
+        <item name="pmGoldLine">#4E4024</item>
+        <item name="pmRipple">#22FFFFFF</item>
+        <item name="pmOn">#A88437</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="pmHeroTop">#1E1A10</item>
+        <item name="pmHeroBottom">#0B0A08</item>
+        <item name="pmHeroLine">#3A3020</item>
+    </style>
+    <style name="Theme.PM.Dusk" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">?attr/pmBg</item>
+        <item name="android:statusBarColor">?attr/pmHeroTop</item>
+        <item name="android:navigationBarColor">?attr/pmBg</item>
+        <item name="android:colorAccent">?attr/pmGold</item>
+        <item name="android:textColorPrimary">?attr/pmInk</item>
+        <item name="android:textViewStyle">@style/PMText</item>
+        <item name="pmBg">#120E1C</item>
+        <item name="pmSurface">#1B1528</item>
+        <item name="pmSurface2">#251D35</item>
+        <item name="pmStroke">#30273F</item>
+        <item name="pmInk">#F6F1F7</item>
+        <item name="pmMuted">#A89CB4</item>
+        <item name="pmFaint">#6A5E78</item>
+        <item name="pmGold">#F2A97E</item>
+        <item name="pmGoldInk">#24121E</item>
+        <item name="pmGoldSoft">#352234</item>
+        <item name="pmLive">#F2A97E</item>
+        <item name="pmWarn">#F0B05A</item>
+        <item name="pmDanger">#F07A86</item>
+        <item name="pmGoldLine">#5E3E44</item>
+        <item name="pmRipple">#22FFFFFF</item>
+        <item name="pmOn">#C46A8C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="pmHeroTop">#3A2147</item>
+        <item name="pmHeroBottom">#1E1530</item>
+        <item name="pmHeroLine">#4A3358</item>
+    </style>
+    <style name="Theme.PM.Iznik" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">?attr/pmBg</item>
+        <item name="android:statusBarColor">?attr/pmHeroTop</item>
+        <item name="android:navigationBarColor">?attr/pmBg</item>
+        <item name="android:colorAccent">?attr/pmGold</item>
+        <item name="android:textColorPrimary">?attr/pmInk</item>
+        <item name="android:textViewStyle">@style/PMText</item>
+        <item name="pmBg">#F4F6F8</item>
+        <item name="pmSurface">#FFFFFF</item>
+        <item name="pmSurface2">#EAF1F7</item>
+        <item name="pmStroke">#DCE4EE</item>
+        <item name="pmInk">#0F1E3A</item>
+        <item name="pmMuted">#566683</item>
+        <item name="pmFaint">#929FB5</item>
+        <item name="pmGold">#1E4FA8</item>
+        <item name="pmGoldInk">#FFFFFF</item>
+        <item name="pmGoldSoft">#DCE7F6</item>
+        <item name="pmLive">#13878A</item>
+        <item name="pmWarn">#B46D12</item>
+        <item name="pmDanger">#C2413A</item>
+        <item name="pmGoldLine">#B4C8EA</item>
+        <item name="pmRipple">#14000000</item>
+        <item name="pmOn">#1E4FA8</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorBackground">?attr/pmBg</item>
+        <item name="pmHeroTop">#D9E6F2</item>
+        <item name="pmHeroBottom">#EEF4F9</item>
+        <item name="pmHeroLine">#C9DAEC</item>
+    </style>
+    <style name="PMText" parent="android:Widget.TextView">
+        <item name="android:fontFamily">@font/jakarta</item>
     </style>
     <style name="Card">
         <item name="android:layout_width">match_parent</item>
@@ -19,14 +191,14 @@
     <style name="CardTitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">?attr/pmInk</item>
         <item name="android:textSize">17sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/jakarta</item>
     </style>
     <style name="Label">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/muted</item>
+        <item name="android:textColor">?attr/pmMuted</item>
         <item name="android:textSize">14sp</item>
         <item name="android:layout_marginTop">16dp</item>
         <item name="android:layout_marginBottom">8dp</item>
@@ -34,7 +206,7 @@
     <style name="Help">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/muted</item>
+        <item name="android:textColor">?attr/pmMuted</item>
         <item name="android:textSize">13sp</item>
         <item name="android:layout_marginTop">8dp</item>
         <item name="android:lineSpacingMultiplier">1.15</item>
@@ -49,9 +221,9 @@
     <style name="Section">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/gold</item>
+        <item name="android:textColor">?attr/pmGold</item>
         <item name="android:textSize">14sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/jakarta</item>
         <item name="android:layout_marginTop">26dp</item>
         <item name="android:layout_marginBottom">2dp</item>
         <item name="android:paddingLeft">4dp</item>
@@ -60,13 +232,13 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">?attr/pmInk</item>
         <item name="android:textSize">16sp</item>
     </style>
     <style name="Divider">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">1dp</item>
-        <item name="android:background">@color/stroke</item>
+        <item name="android:background">?attr/pmStroke</item>
         <item name="android:layout_marginTop">16dp</item>
         <item name="android:layout_marginBottom">4dp</item>
     </style>
@@ -90,6 +262,6 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">3dp</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/jakarta</item>
     </style>
 </resources>

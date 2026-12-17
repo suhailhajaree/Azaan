@@ -15,7 +15,7 @@ class CalendarUi(private val root: View, private val onChanged: () -> Unit) {
     private val ctx = root.context
     private val dp = ctx.resources.displayMetrics.density
     private fun px(v: Int) = (v * dp).toInt()
-    private fun c(id: Int) = ctx.getColor(id)
+    private fun c(id: Int) = ctx.col(id)
     private val prefs = Prefs(ctx)
     private var binding = false
     private val adjust = Seg(root.findViewById(R.id.calAdjust), listOf("-1" to "−1 day", "0" to "As set", "1" to "+1 day")) {

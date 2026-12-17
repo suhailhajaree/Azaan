@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="?attr/pmBg" /></shape></item>
+    <item android:gravity="top" android:height="240dp"><shape><gradient android:angle="270" android:startColor="?attr/pmHeroTop" android:endColor="?attr/pmBg" /></shape></item>
+</layer-list>

@@ -3,7 +3,7 @@
     android:id="@+id/cal"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_page"
     android:orientation="vertical"
     android:visibility="gone">
     <LinearLayout
@@ -23,14 +23,14 @@
             android:contentDescription="Back"
             android:padding="12dp"
             android:src="@drawable/ic_back"
-            android:tint="@color/ink" />
+            android:tint="?attr/pmInk" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Islamic dates"
-            android:textColor="@color/ink"
+            android:textColor="?attr/pmInk"
             android:textSize="22sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/jakarta" />
     </LinearLayout>
     <ScrollView
         android:layout_width="match_parent"
@@ -49,15 +49,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:textColor="@color/gold"
+                android:textColor="?attr/pmGold"
                 android:textSize="28sp"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="@font/jakarta" />
             <TextView
                 android:id="@+id/calTodaySub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="@color/muted"
+                android:textColor="?attr/pmMuted"
                 android:textSize="15sp" />
             <LinearLayout android:id="@+id/calList" style="@style/Card" android:layout_marginTop="18dp" android:paddingTop="4dp" android:paddingBottom="4dp" />
 
@@ -65,18 +65,18 @@
             <LinearLayout style="@style/Card" android:layout_marginTop="8dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                     <TextView style="@style/RowText" android:text="Remind me the evening before" />
-                    <Switch android:id="@+id/calRemind" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
+                    <Switch android:id="@+id/calRemind" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                     <TextView style="@style/RowText" android:text="Sehri and iftaar alerts in Ramadaan" />
-                    <Switch android:id="@+id/calRamadan" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="@color/ink" android:trackTint="@color/sw_track" />
+                    <Switch android:id="@+id/calRamadan" android:layout_width="wrap_content" android:layout_height="48dp" android:thumbTint="?attr/pmInk" android:trackTint="@color/sw_track" />
                 </LinearLayout>
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="Moon sighting"
-                    android:textColor="@color/ink"
+                    android:textColor="?attr/pmInk"
                     android:textSize="16sp" />
                 <LinearLayout android:id="@+id/calAdjust" style="@style/Seg" android:layout_marginTop="8dp" />
                 <TextView
@@ -85,7 +85,7 @@
                     android:layout_marginTop="10dp"
                     android:lineSpacingMultiplier="1.2"
                     android:text="Dates follow the Umm al-Qura calendar as your masjid sets it. Once the moon is sighted they can move by a day: change it here to match."
-                    android:textColor="@color/muted"
+                    android:textColor="?attr/pmMuted"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>

@@ -55,7 +55,7 @@ class QiblaView(ctx: Context, attrs: AttributeSet?) : View(ctx, attrs) {
     var facing = false
         set(v) { field = v; invalidate() }
     private val dp = resources.displayMetrics.density
-    private val gold = ctx.getColor(R.color.gold); private val live = ctx.getColor(R.color.live)
+    private val gold = ctx.col(R.color.gold); private val live = ctx.col(R.color.live)
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = MEDIUM }
@@ -68,8 +68,8 @@ class QiblaView(ctx: Context, attrs: AttributeSet?) : View(ctx, attrs) {
         if (r <= 0) return
         val accent = if (facing) live else gold
         // Face
-        fill.color = context.getColor(R.color.surface); c.drawCircle(cx, cy, r, fill)
-        ring.strokeWidth = 2 * dp; ring.color = if (facing) live else context.getColor(R.color.stroke); c.drawCircle(cx, cy, r, ring)
+        fill.color = context.col(R.color.surface); c.drawCircle(cx, cy, r, fill)
+        ring.strokeWidth = 2 * dp; ring.color = if (facing) live else context.col(R.color.stroke); c.drawCircle(cx, cy, r, ring)
         // Fixed pointer at the top: the way you're facing
         fill.color = accent
         path.reset(); path.moveTo(cx, cy - r - 16 * dp); path.lineTo(cx - 10 * dp, cy - r + 2 * dp); path.lineTo(cx + 10 * dp, cy - r + 2 * dp); path.close()
@@ -78,7 +78,7 @@ class QiblaView(ctx: Context, attrs: AttributeSet?) : View(ctx, attrs) {
         c.save(); c.rotate(-heading, cx, cy)
         for (d in 0 until 360 step 5) {
             val major = d % 90 == 0; val mid = d % 30 == 0
-            tick.color = context.getColor(if (major) R.color.ink else R.color.faint)
+            tick.color = context.col(if (major) R.color.ink else R.color.faint)
             tick.strokeWidth = (if (major) 3f else if (mid) 2f else 1.2f) * dp
             val len = (if (major) 16 else if (mid) 11 else 6) * dp
             val a = Math.toRadians(d.toDouble())
@@ -88,7 +88,7 @@ class QiblaView(ctx: Context, attrs: AttributeSet?) : View(ctx, attrs) {
         text.textSize = 18 * dp
         listOf("N" to 0, "E" to 90, "S" to 180, "W" to 270).forEach { (s, d) ->
             val a = Math.toRadians(d.toDouble()); val rr = r - 42 * dp
-            text.color = context.getColor(if (s == "N") R.color.danger else R.color.muted)
+            text.color = context.col(if (s == "N") R.color.danger else R.color.muted)
             c.save(); c.rotate(d.toFloat(), cx + rr * sin(a).toFloat(), cy - rr * cos(a).toFloat())
             c.drawText(s, cx + rr * sin(a).toFloat(), cy - rr * cos(a).toFloat() + 6 * dp, text); c.restore()
         }
@@ -135,7 +135,8 @@ class QiblaUi(private val root: View) : SensorEventListener {
         declination = GeomagneticField(lat.toFloat(), lng.toFloat(), 0f, System.currentTimeMillis()).declination
         val km = QiblaMath.km(lat, lng).roundToInt()
         info.text = "Qibla is ${q.roundToInt()}° ${QiblaMath.compass(q)} · Makkah ${"%,d".format(km)} km away" +
-            (placeName?.let { "\nUsing $it's location. Allow location for your exact spot." } ?: "")
+            (placeName?.let { "\nUsing $it's location. Allow location for your exact spot." } ?: "") +
+            "\nBeta: phone compasses can be off. Check it against a direction you know, and calibrate if needed."
         if (rot == null) {
             state.text = "${q.roundToInt()}° from north"
             hint.text = "This phone has no compass. Face ${QiblaMath.compass(q)}, ${q.roundToInt()}° clockwise from north."
@@ -164,7 +165,7 @@ class QiblaUi(private val root: View) : SensorEventListener {
             off > 0 -> "Turn right ${abs(off).roundToInt()}°"
             else -> "Turn left ${abs(off).roundToInt()}°"
         }
-        state.setTextColor(ctx.getColor(if (facing) R.color.live else R.color.ink))
+        state.setTextColor(ctx.col(if (facing) R.color.live else R.color.ink))
         if (facing && !wasFacing) buzz()
         wasFacing = facing
         hint.text = if (lowAccuracy) "Compass needs calibrating: move your phone in a figure 8, away from metal and speakers."
