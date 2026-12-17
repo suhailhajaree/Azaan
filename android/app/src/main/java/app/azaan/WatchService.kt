@@ -393,13 +393,13 @@ class WatchService : Service() {
     private var recorded: android.media.MediaPlayer? = null
     private var recordedKey: String? = null
 
-    /** Plays the user's recording if the masjid still isn't live 2 min after the adhaan (straight away when offline), up to 15 min. */
+    /** Plays the recording at adhaan time if the masjid isn't live (or the phone is offline), up to 15 min after; switches to the masjid if it comes on. */
     private fun maybeRecorded(offline: Boolean = false): Boolean {
         if (prefs.mode != Mode.ADHAAN || !prefs.recordedOn) return false
         val at = now()
         val w = currentWindow(times(), at, filter()) ?: return false
         val adhaan = w.start.plusMinutes(PRE_MIN.toLong())
-        if (w.key == recordedKey || at.isBefore(adhaan.plusMinutes(if (offline) 0 else 2)) || at.isAfter(adhaan.plusMinutes(15))) return false
+        if (w.key == recordedKey || at.isBefore(adhaan) || at.isAfter(adhaan.plusMinutes(15))) return false
         recordedKey = w.key
         val mp = runCatching {
             android.media.MediaPlayer().apply {

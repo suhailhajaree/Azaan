@@ -11,8 +11,8 @@ android {
         applicationId = "app.azaan.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 25
-        versionName = "1.12.1"
+        versionCode = 26
+        versionName = "1.12.2"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild { cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static") } }
     }

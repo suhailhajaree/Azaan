@@ -155,7 +155,7 @@ class SettingsUi(private val root: View, private val cb: Callbacks) {
         binding = true
         v<Switch>(R.id.recorded).isChecked = on
         binding = false
-        v<TextView>(R.id.recordedHelp).text = "If the masjid isn't live 2 minutes after the adhaan time, play a recording from your phone. " +
+        v<TextView>(R.id.recordedHelp).text = "If the masjid isn't live at the adhaan time, play a recording from your phone. " +
             "Switches to the masjid as soon as it comes on."
         v<TextView>(R.id.recordedPick).text = if (name.isBlank()) "♪ Stanger Jaamia adhaan (built in) · change" else "♪ $name · change"
         v<View>(R.id.recordedPick).visibility = if (on) View.VISIBLE else View.GONE
