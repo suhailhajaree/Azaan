@@ -11,7 +11,21 @@ import java.time.ZonedDateTime
 
 /** Renders the screens without a phone, to check the design. */
 class ScreenshotTest {
-    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, theme = "Theme.Azaan")
+    // STORE=1: full-size 1080 x 1920 images for the Play Store, saved to STORE_DIR instead of the usual snapshots.
+    private val store = System.getenv("STORE_DIR")
+    @get:Rule val paparazzi = if (store == null) Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, theme = "Theme.Azaan")
+        else Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 1920), theme = "Theme.Azaan",
+            snapshotHandler = object : app.cash.paparazzi.SnapshotHandler {
+                override fun newFrameHandler(snapshot: app.cash.paparazzi.Snapshot, frameCount: Int, fps: Int) =
+                    java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader,
+                        arrayOf(app.cash.paparazzi.SnapshotHandler.FrameHandler::class.java)) { _, m, args ->
+                        if (m.name == "handle") Class.forName("javax.imageio.ImageIO")
+                            .getMethod("write", Class.forName("java.awt.image.RenderedImage"), String::class.java, java.io.File::class.java)
+                            .invoke(null, args!![0], "png", java.io.File(store, snapshot.testName.methodName + ".png"))
+                        null
+                    } as app.cash.paparazzi.SnapshotHandler.FrameHandler
+                override fun close() {}
+            })
 
     private val day = LocalDate.of(2026, 12, 16)
     private fun times(id: String) = DayTimes.parse(javaClass.classLoader!!.getResource("$id.json")!!.readText(), day)
@@ -38,10 +52,10 @@ class ScreenshotTest {
         Setup.Step("samsung", "Samsung: never sleeping",
             "Opens Battery. Tap Background usage limits → Never sleeping apps → + and pick Azaan. Then come back and tap Done.", false, "Open"))
 
-    private fun app(tab: Int, st: EngineState, s: Settings, setupLeft: Int, scroll: Int = 0) {
+    private fun app(tab: Int, st: EngineState, s: Settings, setupLeft: Int, scroll: Int = 0, update: String? = if (setupLeft == 0) "1.4" else null) {
         val app = paparazzi.inflate<View>(R.layout.activity_main)
         MainUi(app.findViewById(R.id.root), dashCb).bind(s, st, times(if (s.masjid == "noorstanger") "noor" else "jamia"),
-            ZonedDateTime.of(day, LocalTime.of(19, 18), ZONE), MainUi.Extras(setupLeft, Net.Status(true, "Wi-Fi", 2), if (setupLeft == 0) "1.4" else null))
+            ZonedDateTime.of(day, LocalTime.of(19, 18), ZONE), MainUi.Extras(setupLeft, Net.Status(true, "Wi-Fi", 2), update))
         SettingsUi(app.findViewById(R.id.sroot), setCb).bind(s, steps)
         Tabs(app) {}.select(tab)
         if (scroll > 0) app.findViewById<View>(if (tab == 0) R.id.root else R.id.sroot).post {
@@ -55,6 +69,9 @@ class ScreenshotTest {
 
     @Test fun dashboardBackup() = app(0, EngineState(Phase.PLAYING, "Playing live",
         "Stanger Jamia Masjid · backup, Noor isn't live"), base.copy(mode = Mode.ALL), 0)
+
+    @Test fun storeLive() = app(0, EngineState(Phase.PLAYING, "Playing live", "Musjid-un-Noor · Esha adhaan"), base, 0, update = null)
+    @Test fun storeTimes() = app(0, EngineState(Phase.RESTING, "Waiting for Esha", "Plays by itself when Noor goes live"), base, 0, scroll = 900, update = null)
 
     @Test fun settingsTop() = app(2, EngineState.OFF, base, 2)
     @Test fun recordings() {

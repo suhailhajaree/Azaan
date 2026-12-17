@@ -32,6 +32,16 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        // Android 15+ draws behind the status and navigation bars: keep content clear of them (and of the keyboard).
+        findViewById<View>(R.id.app).setOnApplyWindowInsetsListener { v, ins ->
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val b = ins.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.ime() or android.view.WindowInsets.Type.displayCutout())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+            }
+            ins
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33)
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         prefs = Prefs(this)
         dash = MainUi(findViewById(R.id.root), this)
         set = SettingsUi(findViewById(R.id.sroot), this)
@@ -111,13 +121,14 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
     }
 
     @Deprecated("Back closes the picker, then returns to the Dashboard")
-    override fun onBackPressed() {
+    override fun onBackPressed() = back()
+
+    /** Back closes the picker, then returns to the Dashboard, then leaves the app (the service keeps running). */
+    private fun back() {
         when {
-            over == R.id.picker && !prefs.welcomed -> super.onBackPressed()
-            over == R.id.picker -> overlay(null)
-            over == R.id.welcome -> super.onBackPressed()
-            tabs.current != 0 -> tabs.select(0)
-            else -> super.onBackPressed()
+            over == R.id.picker && prefs.welcomed -> overlay(null)
+            over == null && tabs.current != 0 -> tabs.select(0)
+            else -> moveTaskToBack(true)
         }
     }
 

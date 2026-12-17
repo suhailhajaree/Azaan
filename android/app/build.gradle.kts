@@ -6,13 +6,13 @@ plugins {
 
 android {
     namespace = "app.azaan"
-    compileSdk = 34
+    compileSdk = 36
     defaultConfig {
         applicationId = "app.azaan.player"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 20
-        versionName = "1.9.4"
+        targetSdk = 36
+        versionCode = 21
+        versionName = "1.10"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild { cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static") } }
     }
@@ -36,6 +36,14 @@ android {
             signingConfig = if (rootProject.file("azaan.keystore").exists())
                 signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
+    }
+    buildFeatures { buildConfig = true }
+    flavorDimensions += "store"
+    productFlavors {
+        // "direct": the APK shared from GitHub, which checks for updates itself.
+        create("direct") { dimension = "store"; isDefault = true; buildConfigField("boolean", "SELF_UPDATE", "true") }
+        // "play": the Google Play build; Play handles updates.
+        create("play") { dimension = "store"; buildConfigField("boolean", "SELF_UPDATE", "false") }
     }
     ndkVersion = "27.2.12479018"
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }

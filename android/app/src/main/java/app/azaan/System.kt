@@ -104,9 +104,10 @@ object Updates {
 
     fun installed(ctx: Context): Long = ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode
 
-    fun available(ctx: Context, prefs: Prefs) = prefs.latestCode > installed(ctx) && prefs.latestUrl.isNotBlank()
+    fun available(ctx: Context, prefs: Prefs) = BuildConfig.SELF_UPDATE && prefs.latestCode > installed(ctx) && prefs.latestUrl.isNotBlank()
 
     fun check(ctx: Context) {
+        if (!BuildConfig.SELF_UPDATE) return
         val prefs = Prefs(ctx)
         if (System.currentTimeMillis() - prefs.updateCheckedAt < 24 * 3600_000L) return
         prefs.updateCheckedAt = System.currentTimeMillis()
