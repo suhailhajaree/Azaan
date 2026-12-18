@@ -99,6 +99,16 @@ class ScreenshotTest {
         for (i in 0 until list.childCount) list.getChildAt(i).let { if (it !== card) it.visibility = View.GONE }
         paparazzi.snapshot(root)
     }
+    @Test fun exitButton() {
+        paparazzi.unsafeUpdateConfig(theme = "Theme.PM.Onyx")
+        val root = paparazzi.inflate<View>(R.layout.page_settings)
+        SettingsUi(root, setCb).bind(base, steps)
+        val card = root.findViewById<View>(R.id.exitApp).parent as View
+        val list = card.parent as android.view.ViewGroup
+        val keep = list.indexOfChild(card)
+        for (i in 0 until list.childCount) if (i < keep - 3) list.getChildAt(i).visibility = View.GONE
+        paparazzi.snapshot(root)
+    }
     @Test fun lookOnyx() = look("Theme.PM.Onyx")
     @Test fun lookIvory() = look("Theme.PM.Ivory")
     @Test fun lookSandstone() = look("Theme.PM.Sandstone")

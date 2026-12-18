@@ -231,7 +231,7 @@
             android:layout_marginTop="26dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.2"
-            android:text="Pocket Masjid 1.13 · Backup adhaan: Stanger Jaamia Masjid\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
+            android:text="Pocket Masjid 1.13.1 · Backup adhaan: Stanger Jaamia Masjid\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
             android:textColor="?attr/pmFaint"
             android:textSize="12sp" />
     </LinearLayout>
