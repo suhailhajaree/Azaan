@@ -34,14 +34,14 @@ class ScreenshotTest {
     private val dashCb = object : MainUi.Callbacks {
         override fun onMasjid(id: String) {}; override fun onAction() {}; override fun onSettings() {}
         override fun onSalah(key: String, on: Boolean) {}
-        override fun onSetup() {}; override fun onAddMasjid() {}; override fun onUpdate() {}
+        override fun onSetup() {}; override fun onAddMasjid() {}; override fun onUpdate() {}; override fun onMute(on: Boolean) {}
     }
     private val setCb = object : SettingsUi.Callbacks {
         override fun onMode(m: Mode) {}; override fun onMaxMin(v: Int) {}; override fun onOutput(o: Output) {}
         override fun onSetVolume(on: Boolean) {}; override fun onVolume(pct: Int) {}; override fun onMute(on: Boolean) {}
         override fun onSalah(key: String, on: Boolean) {}; override fun onSalahVol(key: String, pct: Int) {}
         override fun onBackup(on: Boolean) {}; override fun onMissedAlert(on: Boolean) {}
-        override fun onRemind(on: Boolean) {}; override fun onRemindAt(key: String, on: Boolean) {}; override fun onRecorded(on: Boolean) {}; override fun onPickRecording() {}; override fun onRemindSound(key: String) {}; override fun onRemindTest() {}; override fun onTheme() {}
+        override fun onRemind(on: Boolean) {}; override fun onRemindAt(key: String, on: Boolean) {}; override fun onRecorded(on: Boolean) {}; override fun onPickRecording() {}; override fun onRemindSound(key: String) {}; override fun onRemindTest() {}; override fun onTheme() {}; override fun onExit() {}
         override fun onStep(key: String) {}; override fun onSamsungDone() {}
         override fun onAddFav() {}; override fun onRemoveFav(mount: String) {}; override fun onTimesLink(m: Masjid) {}
     }

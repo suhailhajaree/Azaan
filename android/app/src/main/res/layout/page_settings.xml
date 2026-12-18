@@ -208,13 +208,30 @@
             <TextView style="@style/Help" android:text="Pocket Masjid starts again by itself after the phone restarts or the power comes back." />
         </LinearLayout>
 
+        <!-- Exit -->
+        <LinearLayout style="@style/Card" android:layout_marginTop="22dp">
+            <TextView
+                android:id="@+id/exitApp"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/bg_btn2"
+                android:gravity="center"
+                android:text="Exit and close"
+                android:textColor="?attr/pmDanger"
+                android:textSize="15sp"
+                android:fontFamily="@font/jakarta"
+                android:textStyle="bold" />
+            <TextView style="@style/Help" android:layout_marginTop="10dp"
+                android:text="Stops everything: no adhaan, no live audio and no reminders until you open Pocket Masjid again." />
+        </LinearLayout>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="26dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.2"
-            android:text="Pocket Masjid 1.12.3 · Backup adhaan: Stanger Jaamia Masjid\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
+            android:text="Pocket Masjid 1.13 · Backup adhaan: Stanger Jaamia Masjid\nSalaah times from MasjidBoard Live\nLive audio from Livemasjid"
             android:textColor="?attr/pmFaint"
             android:textSize="12sp" />
     </LinearLayout>

@@ -7,6 +7,7 @@ import android.content.Intent
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val s = WatchService.instance
+        if (Prefs(ctx).exited) return
         if (s != null) s.alarm() else if (Prefs(ctx).mode != Mode.OFF) WatchService.send(ctx, WatchService.TICK)
     }
 }
@@ -14,6 +15,6 @@ class AlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Reminders.schedule(ctx)
-        if (Prefs(ctx).mode != Mode.OFF) WatchService.send(ctx, WatchService.TICK)
+        if (!Prefs(ctx).exited && Prefs(ctx).mode != Mode.OFF) WatchService.send(ctx, WatchService.TICK)
     }
 }

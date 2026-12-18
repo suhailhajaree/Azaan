@@ -40,7 +40,7 @@ class WatchService : Service() {
 
     companion object {
         const val TICK = "tick"; const val PLAY = "play"; const val STOP = "stop"
-        const val OFF = "off"; const val SETTINGS = "settings"; const val MASJID = "masjid"
+        const val OFF = "off"; const val QUIT = "quit"; const val SETTINGS = "settings"; const val MASJID = "masjid"
         private const val POLL_MS = 10_000L
         const val PRE_MIN = 10L
         const val POST_MIN = 20L
@@ -181,11 +181,12 @@ class WatchService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         goForeground()
         when (intent?.action) {
-            PLAY -> playNow()
+            QUIT -> { shutdown(); return START_NOT_STICKY }
+            PLAY -> { prefs.exited = false; playNow() }
             STOP -> userStop()
             OFF -> { prefs.mode = Mode.OFF; stopAudio() }
             MASJID -> { stopAudio(); live = null; skipKey = null; win = null; TimesRepo.refresh(this, masjid(), true) }
-            SETTINGS -> player?.let { applyOutput(it); it.volume = if (prefs.muted) 0f else 1f }
+            SETTINGS -> { player?.let { applyOutput(it); it.volume = if (prefs.muted) 0f else 1f }; recorded?.let { val v = if (prefs.muted) 0f else 1f; runCatching { it.setVolume(v, v) } } }
         }
         tick()
         return START_STICKY
@@ -198,6 +199,7 @@ class WatchService : Service() {
 
     private fun tick() {
         if (dead) return
+        if (prefs.exited) { shutdown(); return }
         main.removeCallbacks(tickR)
         if (manual && !want && System.currentTimeMillis() - manualAt > 30 * 60_000L) manual = false
         if (prefs.mode == Mode.OFF && !want && !manual) { post(EngineState.OFF); shutdown(); return }

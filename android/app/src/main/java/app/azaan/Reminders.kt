@@ -72,7 +72,7 @@ object Reminders {
         val pi = PendingIntent.getBroadcast(ctx, 2, Intent(ctx, ReminderReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         am.cancel(pi)
-        if (!prefs.remind) return
+        if (!prefs.remind || prefs.exited) return
         val m = prefs.current()
         val raw = prefs.timesRaw(m.mount) ?: return
         val at = now()

@@ -34,6 +34,7 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Themes.apply(this); shownTheme = Themes.current(this).style
+        Prefs(this).exited = false   // opening the app turns everything back on
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         // Android 15+ draws behind the status and navigation bars: keep content clear of them (and of the keyboard).
@@ -365,6 +366,16 @@ class MainActivity : Activity(), MainUi.Callbacks, SettingsUi.Callbacks {
         prefs.recordedUri = uri.toString(); prefs.recordedName = name; prefs.recordedOn = true
         render()
     }
+    /** Settings → Exit and close: stop the service, audio and every alarm, then leave. Opening the app again undoes it. */
+    override fun onExit() {
+        prefs.exited = true
+        if (WatchService.instance != null) WatchService.send(this, WatchService.QUIT)
+        runCatching { RecPlayer.close() }
+        Reminders.schedule(this)
+        runCatching { stopService(Intent(this, CarService::class.java)) }
+        finishAndRemoveTask()
+    }
+
     override fun onTheme() { if (Themes.current(this).style != shownTheme) recreate() }
     private var shownTheme = 0
     override fun onRemindTest() {

@@ -19,7 +19,7 @@ class MainUi(private val root: View, private val cb: Callbacks) {
 
     interface Callbacks {
         fun onMasjid(id: String); fun onAction(); fun onSettings(); fun onSalah(key: String, on: Boolean)
-        fun onSetup(); fun onAddMasjid(); fun onUpdate()
+        fun onSetup(); fun onAddMasjid(); fun onUpdate(); fun onMute(on: Boolean)
     }
 
     /** What the dashboard shows besides the engine state. */
@@ -115,6 +115,12 @@ class MainUi(private val root: View, private val cb: Callbacks) {
         val ink = c(R.color.goldInk)
         v<TextView>(R.id.actionText).apply { text = if (busy) "Stop" else "Listen now"; setTextColor(ink) }
         v<ImageView>(R.id.actionIcon).apply { setImageResource(if (busy) R.drawable.ic_stop else R.drawable.ic_play); imageTintList = ColorStateList.valueOf(ink) }
+        v<ImageView>(R.id.muteBtn).apply {
+            setImageResource(if (s.muted) R.drawable.ic_volume_off else R.drawable.ic_volume)
+            imageTintList = ColorStateList.valueOf(c(if (s.muted) R.color.danger else R.color.ink))
+            contentDescription = if (s.muted) "Unmute" else "Mute"
+            setOnClickListener { cb.onMute(!s.muted) }
+        }
         v<TextView>(R.id.summaryText).text = Copy.summary(s)
         v<View>(R.id.setupCard).visibility = if (x.setupLeft > 0 && s.mode != Mode.OFF) View.VISIBLE else View.GONE
         v<TextView>(R.id.setupText).text = "Finish setup so the adhaan always plays · " + x.setupLeft + (if (x.setupLeft == 1) " step left" else " steps left")

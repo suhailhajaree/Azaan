@@ -144,6 +144,10 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putString("remindSound", v).apply()
 
     // Recorded adhaan, played when the masjid isn't live 2 minutes after the adhaan time
+    /** Set by Settings → Exit: nothing runs in the background until the app is opened again. */
+    var exited: Boolean
+        get() = p.getBoolean("exited", false)
+        set(v) = p.edit().putBoolean("exited", v).commit().let { }
     var theme: String
         get() = p.getString("theme", "onyx")!!
         set(v) = p.edit().putString("theme", v).apply()

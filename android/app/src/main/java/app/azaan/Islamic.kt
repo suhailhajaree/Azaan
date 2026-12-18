@@ -81,7 +81,7 @@ object Islamic {
         val now = now()
         val adj = Hijri.adjust(ctx)
         // Calendar: 19:00 the evening before a day; 15:00 on the day a night begins.
-        set(ctx, am, ID_CAL, if (!p.calendarRemind) null else upcoming(now.toLocalDate(), adj).asSequence().map { u ->
+        set(ctx, am, ID_CAL, if (!p.calendarRemind || p.exited) null else upcoming(now.toLocalDate(), adj).asSequence().map { u ->
             val at = if (u.e.night) ZonedDateTime.of(u.shown, LocalTime.of(15, 0), ZONE)
                 else ZonedDateTime.of(u.shown.minusDays(1), LocalTime.of(19, 0), ZONE)
             u to at
@@ -91,7 +91,7 @@ object Islamic {
         })
         // Ramadaan: 15 min before sehri ends, and iftaar.
         val t = TimesRepo.today(ctx, p.current())
-        set(ctx, am, ID_RAM, if (!p.ramadanAlerts || t == null) null else (0L..2L).asSequence().flatMap { d ->
+        set(ctx, am, ID_RAM, if (!p.ramadanAlerts || p.exited || t == null) null else (0L..2L).asSequence().flatMap { d ->
             val day = now.toLocalDate().plusDays(d)
             if (Hijri.ramadanDay(day, adj) == null) emptySequence() else sequenceOf(
                 t.sehri?.let { ZonedDateTime.of(day, it, ZONE).minusMinutes(15) to ("Sehri ends in 15 min" to "Sehri ends ${it.format(HM)}") },
